@@ -99,6 +99,12 @@ label{font-size:13px;font-weight:600;color:#455A64;display:flex;flex-direction:c
 .tile .ic{width:52px;height:52px;border-radius:14px;background:#C8102E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
 .tile .ic.dark{background:#1E272C}
 .shot img{width:100%;border-radius:10px;border:1px solid #E6E9EC;margin-top:4px}
+.txfacts{background:#F4F5F7;border-radius:10px;padding:2px 12px}
+.txfacts .fact{padding:8px 0;font-size:13px}
+.zoom{position:fixed;inset:0;background:#000;z-index:50;overflow:auto;-webkit-overflow-scrolling:touch}
+.zoom img{width:260%;max-width:none;display:block;background:#fff}
+.zoom .x{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:22px;border:none;background:rgba(255,255,255,.9);font-size:20px;z-index:51}
+.zoom .hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font-size:12px;padding:6px 12px;border-radius:12px;z-index:51}
 .link{font-size:13px;color:#0B6BCB;text-decoration:none;font-weight:600}
 </style>
 </head>
@@ -721,7 +727,18 @@ function fPick(row) {
 function fShot(row) {
   var el = $('shot' + row);
   if (el.innerHTML) { el.innerHTML = ''; return; }
-  call({ action: 'fShot', row: row }, function (src) { el.innerHTML = '<img src="' + src + '" alt="Транзакция">'; });
+  var r = ((FK.city && FK.city.rows) || []).filter(function (x) { return x.row === row; })[0] || {};
+  var facts = [['Дата', r.date], ['Сумма', r.amount ? r.amount + ' zł' : ''], ['Магазин', r.shop], ['Город', r.city], ['Телефон', r.phone], ['Операция', r.op]]
+    .filter(function (f) { return f[1] && f[1] !== '—'; });
+  el.innerHTML = '<div class="txfacts">' + facts.map(function (f) { return '<div class="fact"><div class="k">' + esc(f[0]) + '</div><div class="v">' + esc(f[1]) + '</div></div>'; }).join('') + '</div>' +
+    '<button class="btn" style="height:44px;font-size:14px;margin-top:8px" onclick="fZoom(' + row + ')">🔍 Открыть выписку крупно</button>';
+}
+function fZoom(row) {
+  call({ action: 'fShot', row: row }, function (src) {
+    var z = document.createElement('div'); z.className = 'zoom'; z.id = 'zoom';
+    z.innerHTML = '<img src="' + src + '" alt="Выписка"><button class="x" onclick="var z=$(\'zoom\');if(z)z.remove()">✕</button><div class="hint">Листайте вправо ↔</div>';
+    document.body.appendChild(z);
+  });
 }
 function fPickZip() {
   pickFile('.zip,application/zip,application/x-zip-compressed', function (f, b64) {
