@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>SUSHIPAK HR</title>
+<title>SUSHIPAK</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -95,6 +95,11 @@ label{font-size:13px;font-weight:600;color:#455A64;display:flex;flex-direction:c
 .bar i{display:block;height:8px;border-radius:4px;background:#C8102E}
 .card{background:#fff;border-radius:14px;border:1px solid #E6E9EC;padding:14px;display:flex;flex-direction:column;gap:10px}
 .demo{background:#FFF4E5;color:#7A4B00;font-size:12px;font-weight:600;text-align:center;padding:6px}
+.tile{background:#fff;border-radius:18px;border:1px solid #E6E9EC;padding:18px 16px;display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:#1E272C}
+.tile .ic{width:52px;height:52px;border-radius:14px;background:#C8102E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.tile .ic.dark{background:#1E272C}
+.shot img{width:100%;border-radius:10px;border:1px solid #E6E9EC;margin-top:4px}
+.link{font-size:13px;color:#0B6BCB;text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -194,7 +199,7 @@ function call(req, ok, fail) {
       busy(false);
       if (r && r.ok) return ok(r.data);
       var e = (r && r.error) || 'Ошибка';
-      if (e === 'AUTH') { S.sid = null; S.pin = ''; renderPin('Сессия истекла — введите PIN ещё раз'); return; }
+      if (e === 'AUTH') { if (S.me && S.me.role === 'управляющий') { autoLogin(); return; } S.sid = null; S.pin = ''; renderPin('Сессия истекла — введите PIN ещё раз'); return; }
       if (fail) fail(e); else toast(e, true);
     })
     .catch(function (e) { busy(false); var m = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'; if (fail) fail(m); else toast(m, true); });
@@ -226,6 +231,9 @@ function render() {
   if (!S.sid) return renderPin();
   var v = cur();
   var html = typeof v === 'string' ? v : v.v;
+  if (html === 'hub') return renderHub();
+  if (html === 'fhome') return renderFHome();
+  if (html === 'fcity') return renderFCity(v.code);
   if (html === 'home') return renderHome();
   if (html === 'roles') return renderRoles(v.city);
   if (html === 'list') return renderList(v);
@@ -242,11 +250,11 @@ function renderPin(err) {
   [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (n) { keys += '<button class="key" onclick="pinKey(\'' + n + '\')">' + n + '</button>'; });
   keys += '<div></div><button class="key" onclick="pinKey(\'0\')">0</button><button class="key ghost" aria-label="Стереть" onclick="pinKey(\'del\')">⌫</button>';
   $('app').innerHTML = '<div class="pin"><div class="logo">' + ICON.user + '</div>' +
-    '<div style="margin-top:20px;font-size:22px;font-weight:800;letter-spacing:.5px">SUSHIPAK HR</div>' +
-    '<div class="sub" style="margin-top:6px">Кандидаты · собеседования · найм</div>' +
+    '<div style="margin-top:20px;font-size:22px;font-weight:800;letter-spacing:.5px">SUSHIPAK</div>' +
+    '<div class="sub" style="margin-top:6px">Кандидаты · Фактуры</div>' +
     ((BOOT.token || BOOT.initData) ? '<div style="margin-top:48px;font-size:15px;font-weight:600">Введите PIN-код</div><div class="dots">' + dots + '</div>' +
       '<div class="err">' + esc(err || '') + '</div><div class="keys">' + keys + '</div>'
-      : '<div style="margin-top:48px;text-align:center;line-height:1.6;font-size:15px">Откройте приложение через бота<br><b>@sushipak_hr_bot</b> → кнопка «Кандидаты».</div>') +
+      : '<div style="margin-top:48px;text-align:center;line-height:1.6;font-size:15px">Откройте приложение через бота<br><b>@sushipak_hr_bot</b> → кнопка внизу слева.</div>') +
     '</div>';
 }
 function pinKey(k) {
@@ -256,6 +264,7 @@ function pinKey(k) {
     var pin = S.pin;
     call({ action: 'login', token: BOOT.token, initData: BOOT.initData, pin: pin, country: S.country }, function (d) {
       S.sid = d.sid; S.me = d; S.pin = '';
+      if (d.role === 'руководитель') S.view = ['hub'];
       if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('success');
       if (d.data) { S.data = d.data; render(); } else load(render);
     }, function (e) { S.pin = ''; if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('error'); renderPin(e); });
@@ -292,7 +301,7 @@ function renderHome() {
       (c.n ? '<div class="badge">' + c.n + '</div>' : '') + ICON.chev + '</button>';
   }).join('');
   var nt = needTotal();
-  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div><div class="sub">' + esc(greet()) + (S.me && S.me.name ? ', ' + esc(S.me.name.split(' ')[0]) : '') + '</div><div class="ttl">Кандидаты</div></div>' +
+  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + (S.view.length > 1 ? backBtn() : '') + '<div><div class="sub">' + esc(greet()) + (S.me && S.me.name ? ', ' + esc(S.me.name.split(' ')[0]) : '') + '</div><div class="ttl">Кандидаты</div></div></div>' +
     '<div class="hrow">' + '<button class="iconbtn dark" aria-label="Инструкция" onclick="go({v:\'help\'})">' + ICON.help + '</button>' + (S.me && (S.me.role === 'руководитель' || S.me.role === 'демо') ? '<button class="iconbtn dark" aria-label="Контроль" onclick="go({v:\'control\'})">' + ICON.chart + '</button>' : '') +
     '<button class="iconbtn dark" aria-label="Обновить" onclick="load(render)">' + ICON.refresh + '</button></div></div>' +
     '<div class="stats"><button class="stat" onclick="go({v:\'list\',mode:\'new\'})"><b>' + nNew + '</b><span>новых</span></button>' +
@@ -612,14 +621,159 @@ function renderControl(period) {
   });
 }
 
+/* ---------- Главный экран руководителя ---------- */
+function renderHub() {
+  shell('<div class="hdr"><div class="sub">' + esc(greet()) + (S.me && S.me.name ? ', ' + esc(S.me.name.split(' ')[0]) : '') + '</div><div class="ttl">SUSHIPAK</div></div>' +
+    '<div class="wrap" style="gap:12px;margin-top:6px">' +
+    '<button class="tile" onclick="go(\'home\')"><div class="ic dark">' + ICON.user.replace('width="36" height="36"', 'width="28" height="28"') + '</div><div class="grow"><div class="nm" style="font-size:17px">Кандидаты</div><div class="mt">заявки · собеседования · найм</div></div>' + ICON.chev + '</button>' +
+    '<button class="tile" onclick="go({v:\'fhome\'})"><div class="ic">🧾</div><div class="grow"><div class="nm" style="font-size:17px">Фактуры</div><div class="mt">недостающие фактуры по точкам</div></div>' + ICON.chev + '</button>' +
+    '</div>');
+}
+
+/* ---------- ФАКТУРЫ: сводка (руководитель) ---------- */
+var FK = {};
+function backBtn() { return '<button class="back" aria-label="Назад" onclick="back()">' + ICON.back + '</button>'; }
+function renderFHome() {
+  call({ action: 'fHome' }, function (d) {
+    FK.home = d;
+    var pct = d.total ? Math.round(d.done / d.total * 100) : 0;
+    var pend = d.pending.map(function (p) {
+      return '<div class="card" style="background:#FFF4E5;border-color:#FFE0B2"><b style="font-size:15px">📥 Новая загрузка: ' + p.count + ' транзакций</b>' +
+        '<div class="note" style="padding:0">Распознаны и ждут рассылки' + (d.test ? '. Тестовый режим — всё придёт только вам.' : ' управляющим.') + '</div>' +
+        '<div class="grid2"><button class="btn primary" onclick="fApprove(\'' + p.batch + '\')">📤 Разослать</button><button class="btn danger" onclick="fCancel(\'' + p.batch + '\')">Отмена</button></div></div>';
+    }).join('');
+    var rows = d.cities.map(function (c) {
+      var left = c.all - c.done;
+      var badge = c.problem ? (c.code === 'XXX' ? '❓' : '📵') : esc(c.code);
+      var sub = (c.who ? c.who + ' · ' : '') + c.done + ' из ' + c.all + (c.warn ? ' · ⚠️ ' + c.warn : '') + (!c.problem && !c.connected && !d.test ? ' · не нажал /start' : '');
+      return '<button class="row" onclick="go({v:\'fcity\',code:' + esc(JSON.stringify(c.code)) + '})"><div class="code"' + (c.problem ? ' style="background:#FFF4E5;font-size:18px"' : '') + '>' + badge + '</div>' +
+        '<div class="grow"><div class="nm">' + esc(c.name) + '</div><div class="mt">' + esc(sub) + '</div></div>' +
+        (left ? '<div class="badge">' + left + '</div>' : '<span class="tag green">✓</span>') + ICON.chev + '</button>';
+    }).join('');
+    shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + backBtn() + '<div><div class="sub">Срок: ' + esc(d.deadline || '—') + '</div><div class="ttl">Фактуры ' + esc(d.month) + '</div></div></div>' +
+      '<button class="iconbtn dark" aria-label="Обновить" onclick="render()">' + ICON.refresh + '</button></div>' +
+      '<div class="stats"><div class="stat"><b>' + d.done + '/' + d.total + '</b><span>получено</span></div><div class="stat"><b style="color:#FF8A80">' + (d.total - d.done) + '</b><span>осталось</span></div>' +
+      '<div class="stat"><b style="color:#FFB74D">' + d.warn + '</b><span>⚠️ проверить сумму</span></div></div>' +
+      '<div class="bar" style="margin-top:12px;background:#2C3A41"><i style="width:' + pct + '%;background:#81C784"></i></div></div>' +
+      '<div class="wrap">' +
+      (d.test ? '<div class="card" style="background:#E3F2FD;border-color:#BBDEFB;font-size:13px">🧪 <b>Тестовый режим:</b> всё, что должно уйти управляющим, приходит только вам. <a href="#" class="link" onclick="fToggleTest();return false">Выключить</a></div>' : '') +
+      (d.ocr ? '<div class="card" style="font-size:14px">🔎 Распознаётся: <b>' + d.ocr + '</b> — обновите экран через пару минут</div>' : '') + pend +
+      '<div class="grid2"><button class="btn" onclick="fPickZip()">📥 Загрузить архив</button><button class="btn" onclick="fRemindAll()">⏰ Напомнить всем</button></div>' +
+      (rows ? '<div class="lbl">По точкам</div>' + rows : '<div class="empty">Пока ничего нет.<br>Загрузите архив .zip из задачи «Faktury» в Битриксе.</div>') +
+      '<div class="note" style="text-align:center;margin-top:6px"><a class="link" href="' + esc(d.folder) + '" target="_blank">📁 Папка с фактурами</a>' + (d.test ? '' : ' · <a href="#" class="link" onclick="fToggleTest();return false">Включить тест</a>') + '</div></div>');
+  });
+}
+
+/* ---------- ФАКТУРЫ: точка / «Мои фактуры» ---------- */
+function renderFCity(code) {
+  call({ action: 'fCity', code: code }, function (d) {
+    FK.city = d;
+    var root = S.view.length === 1;
+    var open = d.rows.filter(function (r) { return r.status !== 'получена'; }).length;
+    var items = d.rows.map(function (r) {
+      var done = r.status === 'получена', warn = r.check.indexOf('⚠️') === 0;
+      var tag = done ? (warn ? '<span class="tag amber">⚠️ проверить сумму</span>' : '<span class="tag green">✅ получена</span>') : '<span class="tag red">ждём фактуру</span>';
+      return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">' + esc(r.date.slice(0, 5)) + ' · ' + esc(r.amount) + ' zł</b>' + tag + '</div>' +
+        '<div class="mt" style="margin-top:-4px">' + esc([r.shop, r.city].filter(Boolean).join(', ') || '—') + (d.code === 'NUM' ? ' · 📵 ' + esc(r.phone) : '') + '</div>' +
+        '<div class="shot" id="shot' + r.row + '"></div>' +
+        '<div class="grid2"><button class="btn' + (done ? '' : ' primary') + '" style="font-size:14px" onclick="fPick(' + r.row + ')">' + (done ? '🔁 Заменить' : '📎 Загрузить фактуру') + '</button>' +
+        '<button class="btn" style="font-size:14px" onclick="fShot(' + r.row + ')">🧾 Транзакция</button></div>' +
+        (r.file ? '<a class="link" href="' + esc(r.file) + '" target="_blank">Открыть присланную фактуру →</a>' : '') + '</div>';
+    }).join('');
+    var title = root ? 'Мои фактуры' : (d.problem ? d.name : d.code + ' · ' + d.name);
+    var sub = root ? (d.name + (d.month ? ' · ' + d.month : '')) : (d.who ? d.who + (d.tg ? ' · @' + d.tg : '') : 'Фактуры ' + d.month);
+    shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + (root ? '' : backBtn()) + '<div><div class="sub">' + esc(sub) + '</div><div class="ttl">' + esc(title) + '</div></div></div>' +
+      '<button class="iconbtn dark" aria-label="Обновить" onclick="render()">' + ICON.refresh + '</button></div>' +
+      '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b style="color:' + (open ? '#FF8A80' : '#81C784') + '">' + open + '</b><span>осталось прислать</span></div>' +
+      '<div class="stat"><b>' + esc(d.deadline || '—') + '</b><span>срок</span></div></div></div>' +
+      '<div class="wrap">' +
+      (root && open ? '<div class="note">Нажмите «Загрузить фактуру» под нужной покупкой и выберите скан — PDF или фото. «Транзакция» покажет выписку из банка.</div>' : '') +
+      (d.boss && !d.problem && open ? '<button class="btn" onclick="fRemindCode(\'' + d.code + '\')">⏰ Напомнить' + (d.tg ? ' @' + esc(d.tg) : '') + '</button>' : '') +
+      (d.code === 'NUM' && d.boss ? '<div class="note">Чтобы отправить эти покупки нужному человеку: впишите номер в лист «Фактуры — получатели» и напишите боту /faktury_resort</div>' : '') +
+      (items || '<div class="empty">Все фактуры получены 👌<br>Спасибо!</div>') + '</div>');
+  });
+}
+
+/* ---------- ФАКТУРЫ: действия ---------- */
+function pickFile(accept, cb) {
+  var i = document.createElement('input');
+  i.type = 'file'; i.accept = accept; i.style.display = 'none';
+  document.body.appendChild(i);
+  i.onchange = function () {
+    var f = i.files && i.files[0]; i.remove();
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024) return toast('Файл больше 20 МБ', true);
+    var rd = new FileReader();
+    rd.onload = function () { cb(f, String(rd.result).split(',')[1]); };
+    rd.readAsDataURL(f);
+  };
+  i.click();
+}
+function fPick(row) {
+  pickFile('application/pdf,image/*', function (f, b64) {
+    call({ action: 'fUpload', row: row, name: f.name, mime: f.type, data: b64 }, function (r) {
+      if (r.check.indexOf('⚠️') === 0) toast('Сохранено, но сумма на фактуре не найдена — проверьте, та ли это фактура', true);
+      else toast(r.wasDone ? '🔁 Фактура заменена' : '✅ Фактура сохранена');
+      render();
+    });
+  });
+}
+function fShot(row) {
+  var el = $('shot' + row);
+  if (el.innerHTML) { el.innerHTML = ''; return; }
+  call({ action: 'fShot', row: row }, function (src) { el.innerHTML = '<img src="' + src + '" alt="Транзакция">'; });
+}
+function fPickZip() {
+  pickFile('.zip,application/zip,application/x-zip-compressed', function (f, b64) {
+    call({ action: 'fImport', name: f.name, data: b64 }, function (r) {
+      toast(r.count ? 'Архив принят: ' + r.count + ' транзакций. Распознавание — несколько минут' : 'В архиве нет картинок', !r.count);
+      render();
+    });
+  });
+}
+function fApprove(batch) {
+  if (!confirm(FK.home && FK.home.test ? 'Тестовый режим: всё придёт только вам. Разослать?' : 'Разослать транзакции управляющим?')) return;
+  call({ action: 'fApprove', batch: batch }, function (r) {
+    toast(r.already ? 'Уже разослано' : 'Разослано: ' + r.sent + (r.notConnected && r.notConnected.length ? '. Не нажали /start: ' + r.notConnected.length : ''));
+    render();
+  });
+}
+function fCancel(batch) {
+  if (!confirm('Отменить эту загрузку? Транзакции не будут разосланы.')) return;
+  call({ action: 'fCancel', batch: batch }, function () { toast('Загрузка отменена'); render(); });
+}
+function fRemindAll() {
+  if (!confirm('Отправить напоминание всем, кто не прислал фактуры?')) return;
+  call({ action: 'fRemind' }, function (r) { toast('Напоминания: ' + r.chats + ' чел., транзакций: ' + r.rows); });
+}
+function fRemindCode(code) { call({ action: 'fRemind', code: code }, function (r) { toast(r.chats ? 'Напоминание отправлено' : 'Некому напомнить: человек ещё не нажал /start', !r.chats); }); }
+function fToggleTest() {
+  var on = !(FK.home && FK.home.test);
+  if (!on && !confirm('Выключить тестовый режим? Рассылки начнут уходить управляющим.')) return;
+  call({ action: 'fTest', on: on }, function (r) { toast(r.test ? '🧪 Тестовый режим включён' : '🚀 Тестовый режим выключен'); render(); });
+}
+
+function autoLogin() {
+  busy(true);
+  fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'fAuto', token: BOOT.token, initData: BOOT.initData }), redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      busy(false);
+      if (r && r.ok) { S.sid = r.data.sid; S.me = r.data; S.view = [{ v: 'fcity', code: r.data.codes[0] }]; render(); }
+      else { S.me = null; renderPin(); }
+    })
+    .catch(function () { busy(false); renderPin(); });
+}
+
 /* ---------- старт ---------- */
 (function start() {
   if (TG) {
     try { TG.ready(); TG.expand(); TG.setHeaderColor('#1E272C'); TG.setBackgroundColor('#F4F5F7'); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}
   }
   if (BOOT.demo) { call({ action: 'demoLogin' }, function (d) { S.sid = d.sid; S.me = d; load(render); }); return; }
-  // PIN спрашиваем при каждом открытии
+  // PIN спрашиваем при каждом открытии (управляющие входят в «Фактуры» без PIN)
   try { localStorage.removeItem('hr_sid'); localStorage.removeItem('hr_me'); } catch (e) {}
+  if (BOOT.token || BOOT.initData) { autoLogin(); return; }
   renderPin();
 })();
 </script>
