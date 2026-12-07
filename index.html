@@ -126,6 +126,69 @@ body:has(.pin){background:#1E272C}
 .zoom .x{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:22px;border:none;background:rgba(255,255,255,.9);font-size:20px;z-index:51}
 .zoom .hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font-size:12px;padding:6px 12px;border-radius:12px;z-index:51}
 .link{font-size:13px;color:#0B6BCB;text-decoration:none;font-weight:600}
+/* ---- Панель OPS: светлая / тёмная тема ---- */
+.o{--bg:#F7F7F8;--sf:#FFFFFF;--sf2:#F1F1F3;--bd:#E6E6EA;--tx:#0F0F11;--mt:#6B6E76;--r:#D93036;--a:#B86E00;--g:#1F8A4C;--rbg:#FDECEC;--abg:#FFF3DF;--gbg:#E6F4EC;--ac:#0F0F11;--act:#fff;
+  background:var(--bg);color:var(--tx);min-height:100vh;padding:16px 16px 40px;font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:-.005em}
+.o[data-theme="dark"]{--bg:#0A0A0B;--sf:#131316;--sf2:#1B1B1F;--bd:#26262B;--tx:#EDEDF0;--mt:#8B8E97;--r:#FF6369;--a:#F5A524;--g:#3DD68C;--rbg:rgba(255,99,105,.12);--abg:rgba(245,165,36,.12);--gbg:rgba(61,214,140,.12);--ac:#EDEDF0;--act:#0A0A0B}
+.o button,.o a{font:inherit;color:inherit;text-decoration:none}
+.o-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.o-top-l{display:flex;align-items:center;gap:10px}
+.o-ic{width:40px;height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);display:flex;align-items:center;justify-content:center;color:var(--tx)}
+.o-sub{font-size:12.5px;color:var(--mt)}.o-warn{color:var(--a);font-weight:600}
+.o-h1{margin:2px 0 0;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.025em}
+.o-seg{display:flex;padding:3px;border-radius:12px;background:var(--sf2);border:1px solid var(--bd)}
+.o-seg button{border:none;background:transparent;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--mt)}
+.o-seg button.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.o-card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:6px;width:100%}
+button.o-card{cursor:pointer}button.o-card:hover,.o-row:hover{border-color:var(--mt)}
+.o-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:899px){.o-kpis .o-card:not(.o-hero){padding:12px}.o-kpis .o-num{font-size:24px}.o-kpis .o-lbl{font-size:10.5px}.o-kpis .o-meta{font-size:11.5px}}
+.o-hero{grid-column:1/-1}
+.o-lbl{font-size:12px;font-weight:600;color:var(--mt);text-transform:uppercase;letter-spacing:.06em}
+.o-big{font-size:64px;line-height:.95;font-weight:700;letter-spacing:-.045em;margin-top:4px}.o-big span{font-size:30px;margin-left:2px}
+.o-num{font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.03em}.o-num small{font-size:15px;color:var(--mt);font-weight:600}
+.r{color:var(--r)}.a{color:var(--a)}.g{color:var(--g)}
+.o-meta{font-size:12.5px;color:var(--mt);line-height:1.4}
+.o-strip{display:flex;gap:3px;height:8px;margin:8px 0 2px}.o-strip i{flex:1;border-radius:2px}.o-strip i.r{background:var(--r)}.o-strip i.a{background:var(--a)}.o-strip i.g{background:var(--g)}
+.o-tabs,.o-chips{display:flex;gap:6px;margin:18px 0 6px;overflow-x:auto}
+.o-tabs button,.o-chips button{border:1px solid var(--bd);background:var(--sf);padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--mt);white-space:nowrap}
+.o-tabs button.on,.o-chips button.on{background:var(--ac);border-color:var(--ac);color:var(--act)}
+.o-sec{margin-top:18px}
+.o-sh{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px}.o-sh h2{margin:0;font-size:15px;font-weight:700}.o-sh span{font-size:12.5px;color:var(--mt)}
+.o-list{background:var(--sf);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+.o-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:none;border-bottom:1px solid var(--bd);background:transparent;text-align:left;font-size:14px;line-height:1.35}
+.o-list .o-row:last-child{border-bottom:none}
+.o-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.o-grid>.o-row{background:var(--sf);border:1px solid var(--bd);border-radius:14px}
+.o-dot{width:8px;height:8px;border-radius:4px;flex:none}.o-dot.hi{background:var(--r)}.o-dot.mid{background:var(--a)}.o-dot.lo{background:var(--mt)}
+.o-code{flex:none;min-width:44px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--mt)}
+.o-txt{flex:1;min-width:0}.o-txt em,.o-txt2{display:block;font-style:normal;font-size:12.5px;color:var(--mt);margin-top:2px}
+.o-chev{flex:none;color:var(--mt);font-size:18px}
+.o-city .o-code{color:var(--tx)}
+.o-bar{flex:1;height:6px;border-radius:3px;background:var(--sf2);overflow:hidden;min-width:60px}.o-bar i{display:block;height:6px;border-radius:3px}
+.o-bar i.r{background:var(--r)}.o-bar i.a{background:var(--a)}.o-bar i.g{background:var(--g)}
+.o-pct{flex:none;width:54px;text-align:right;font-weight:700;font-size:14px}
+.o-tag{flex:none;width:96px;font-size:12px;color:var(--mt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.o-prose{font-size:14px;line-height:1.55;white-space:pre-line}
+.o-pill{flex:none;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}.o-pill.hi{background:var(--rbg);color:var(--r)}.o-pill.mid{background:var(--abg);color:var(--a)}.o-pill.ok{background:var(--gbg);color:var(--g)}
+.o-task-h,.o-claim-h,.o-claim-m{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.o-task-h b{font-size:14.5px}
+.o-claim-h{font-size:12px;color:var(--mt);text-transform:uppercase;letter-spacing:.05em}.o-claim-m b{font-size:20px;letter-spacing:-.02em}
+.o-claim.hot{border-color:var(--r);box-shadow:inset 3px 0 0 var(--r)}.o-claim.hot .o-claim-h b{color:var(--r)}
+.o-claim.mid .o-claim-h b{color:var(--a)}
+.o-note{font-size:12.5px;color:var(--mt);margin:14px 2px 0;line-height:1.5}
+.o-btn{display:flex;align-items:center;justify-content:center;height:50px;border-radius:14px;background:var(--ac);color:var(--act)!important;font-weight:600;margin-top:18px}
+.o-kpis3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.o-cols{display:block}
+@media (min-width:900px){
+.o{padding:28px 32px 48px}
+.o-h1{font-size:32px}
+.o-kpis{grid-template-columns:2fr 1fr 1fr 1fr}.o-hero{grid-column:auto}
+.o-kpis3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.o-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.o-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:420px){.o-tag{display:none}.o-big{font-size:56px}}
 </style>
 </head>
 <body>
@@ -254,6 +317,8 @@ function go(v) { S.view.push(v); render(); window.scrollTo(0, 0); }
 function back() { if (S.view.length > 1) S.view.pop(); render(); window.scrollTo(0, 0); }
 function cur() { return S.view[S.view.length - 1]; }
 function render() {
+  document.body.style.background = ''; if ($('app')) $('app').style.background = '';
+  if (TG && TG.setHeaderColor) { try { TG.setHeaderColor('#1E272C'); TG.setBackgroundColor('#F4F5F7'); } catch (e) {} }
   if (!S.sid) return renderPin();
   var v = cur();
   var html = typeof v === 'string' ? v : v.v;
@@ -747,66 +812,107 @@ function opsPct(v) { return String(v).replace('.', ',') + '%'; }
 function opsTab(t) { S.view[S.view.length - 1] = { v: 'ops', tab: t }; render(); window.scrollTo(0, 0); }
 function opsTask(i) { OPSS.open = OPSS.open === i ? -1 : i; render(); }
 function opsFilter(f) { OPSS.filter = f; OPSS.open = -1; render(); }
+/* ---- Панель OPS: интерфейс (светлая / тёмная тема) ---- */
+function opsTheme() {
+  var t = OPSS.theme || (function () { try { return localStorage.getItem('opsTheme'); } catch (e) { return null; } })() || 'auto';
+  OPSS.theme = t;
+  if (t !== 'auto') return t;
+  if (TG && TG.colorScheme) return TG.colorScheme;
+  return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
+function opsSetTheme(t) { OPSS.theme = t; try { localStorage.setItem('opsTheme', t); } catch (e) {} render(); }
+function opsShell(inner) {
+  var th = opsTheme();
+  var bg = th === 'dark' ? '#0A0A0B' : '#F7F7F8';
+  document.body.style.background = bg; $('app').style.background = bg;
+  if (TG && TG.setHeaderColor) { try { TG.setHeaderColor(bg); TG.setBackgroundColor(bg); } catch (e) {} }
+  shell('<div class="o" data-theme="' + th + '">' + inner + '</div>');
+}
+function opsSev(text) {
+  if (/перенос|возврат|отмен|Zrealizowane/i.test(text)) return 'hi';
+  if (/наценк|купон|опечат|цены/i.test(text)) return 'mid';
+  return 'lo';
+}
+function opsTop(sub) {
+  var t = OPSS.theme || 'auto';
+  return '<div class="o-top"><div class="o-top-l">' +
+    '<button class="o-ic" aria-label="Назад" onclick="back()">' + ICON.back + '</button>' +
+    '<div><div class="o-sub">' + sub + '</div><h1 class="o-h1">Панель OPS</h1></div></div>' +
+    '<div class="o-seg" role="group" aria-label="Тема">' + [['light', 'Светлая'], ['dark', 'Тёмная'], ['auto', 'Авто']].map(function (x) {
+      return '<button class="' + (t === x[0] ? 'on' : '') + '" onclick="opsSetTheme(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div></div>';
+}
 function renderOps(tab) {
   if (!OPSS.loaded) return opsLoadLive(render);
   var codes = Object.keys(OPS.cities);
   var over = codes.filter(function (k) { return OPS.cities[k][0] > 10; }).length;
   var hot = OPS.claims.filter(function (c) { return c[7] === 'hot'; }).length;
   var wait = OPS.tasks.filter(function (t) { return t[4] !== 'ok'; }).length;
-  var seg = '<div class="chips">' + [['today', 'Сегодня'], ['late', 'Опоздания'], ['tasks', 'Битрикс'], ['claims', 'Жалобы']].map(function (x) {
-    return '<button class="chip' + (tab === x[0] ? ' on' : '') + '" onclick="opsTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
-  var hdr = '<div class="hdr"><div class="hrow">' + backBtn() + '<div><div class="sub">' + esc(OPS.date) + (OPSS.live ? ' · обновлено ' + esc(OPSS.at) : ' · пример, перешли боту PDF') + '</div><div class="ttl">Панель OPS</div></div></div>' +
-    '<div class="stats"><button class="stat" onclick="opsTab(\'late\')"><b style="color:#FF8A80">' + opsPct(OPS.pl.pct) + '</b><span>опоздания · норма ≤10%</span></button>' +
-    '<button class="stat" onclick="opsTab(\'claims\')"><b>' + hot + '</b><span>жалобы горят</span></button>' +
-    '<button class="stat" onclick="opsTab(\'tasks\')"><b>' + wait + '</b><span>задач ждут</span></button></div>' + seg + '</div>';
+  var refunds = OPS.refunds || [];
+  var refSum = refunds.reduce(function (s, c) { return s + (parseFloat(String(c.sum).replace(/\s/g, '').replace(',', '.')) || 0); }, 0);
+  var sub = esc(OPS.date) + (OPSS.live ? ' · обновлено ' + esc(OPSS.at) : ' · <span class="o-warn">пример — перешли боту PDF</span>');
+  var pl = OPS.pl.pct;
+  var strip = codes.map(function (k) { var v = OPS.cities[k][0]; return '<i title="' + k + ' ' + opsPct(v) + '" class="' + (v > 30 ? 'r' : v > 10 ? 'a' : 'g') + '"></i>'; }).join('');
+  var kpi = '<div class="o-kpis">' +
+    '<button class="o-card o-hero" onclick="opsTab(\'late\')"><div class="o-lbl">Опоздания · Польша</div>' +
+      '<div class="o-big ' + (pl > 10 ? 'r' : 'g') + '">' + opsPct(pl).replace('%', '') + '<span>%</span></div>' +
+      '<div class="o-strip">' + strip + '</div><div class="o-meta">' + over + ' из ' + codes.length + ' городов выше нормы 10% · ' + OPS.pl.late + ' из ' + OPS.pl.del + ' доставок</div></button>' +
+    '<button class="o-card" onclick="opsTab(\'claims\')"><div class="o-lbl">Жалобы горят</div><div class="o-num' + (hot ? ' r' : '') + '">' + hot + '</div><div class="o-meta">из ' + OPS.claims.length + ' открытых</div></button>' +
+    '<button class="o-card" onclick="opsTab(\'tasks\')"><div class="o-lbl">Задачи ждут</div><div class="o-num">' + wait + '</div><div class="o-meta">Битрикс</div></button>' +
+    '<div class="o-card"><div class="o-lbl">К возврату</div><div class="o-num">' + (refunds.length ? refSum.toFixed(0) : '—') + '<small>' + (refunds.length ? ' zł' : '') + '</small></div><div class="o-meta">' + (refunds.length ? refunds.length + ' онлайн-отмен' : 'перешли отчёт по заказам') + '</div></div>' +
+    '</div>';
+  var tabs = '<div class="o-tabs">' + [['today', 'Сегодня'], ['late', 'Опоздания'], ['tasks', 'Битрикс'], ['claims', 'Жалобы']].map(function (x) {
+    return '<button class="' + (tab === x[0] ? 'on' : '') + '" onclick="opsTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
   var body = '';
   if (tab === 'today') {
-    body = '<div class="lbl">Проверить сегодня</div>' + OPS.flags.map(function (f) {
-      var on = OPS.cities[f[0]] ? 'go({v:\'opscity\',code:\'' + f[0] + '\'})' : (f[2] && f[2][0] ? 'window.open(\'https://sushipak.pl/wp-admin/admin.php?page=wc-orders&action=edit&id=' + f[2][0] + '\',\'_blank\')' : 'opsTab(\'claims\')');
-      return '<button class="row" onclick="' + on + '"><div class="code">' + esc(f[0]) + '</div><div class="grow"><div class="nm" style="font-size:14px;font-weight:600">' + esc(f[1]) + '</div></div>' + ICON.chev + '</button>'; }).join('') +
-      (OPS.refunds && OPS.refunds.length ? '<div class="lbl">Отмены с возвратом (онлайн)</div>' + OPS.refunds.map(function (c) {
-        return '<a class="row" style="text-decoration:none" target="_blank" rel="noopener" href="https://sushipak.pl/wp-admin/admin.php?page=wc-orders&action=edit&id=' + esc(c.id) + '"><div class="code">' + esc(c.city) + '</div><div class="grow"><div class="nm" style="font-size:14px">' + esc(c.id) + ' · ' + esc(c.sum) + '</div><div class="mt">' + esc(c.pay) + ' · ' + esc(c.reason) + '</div></div>' + ICON.chev + '</a>'; }).join('') : '') +
-      (OPS.ordersAi ? '<div class="card"><div class="lbl" style="padding:0">Разбор отчёта по заказам</div><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(OPS.ordersAi) + '</div></div>' : '') +
-      '<div class="lbl">Худшие по опозданиям</div>' + codes.slice(0, 3).map(opsCityRow).join('') +
-      '<div class="note">' + over + ' из ' + codes.length + ' городов выше 10%. Всего ' + OPS.pl.del + ' доставок, ' + OPS.pl.late + ' с опозданием.</div>';
+    var flags = OPS.flags.slice().sort(function (a, b) { var o = { hi: 0, mid: 1, lo: 2 }; return o[opsSev(a[1])] - o[opsSev(b[1])]; });
+    var left = '<section class="o-sec"><div class="o-sh"><h2>Проверить сегодня</h2><span>' + flags.length + '</span></div><div class="o-list">' +
+      flags.map(function (f) {
+        var on = OPS.cities[f[0]] ? 'go({v:\'opscity\',code:\'' + f[0] + '\'})' : (f[2] && f[2][0] ? 'window.open(\'https://sushipak.pl/wp-admin/admin.php?page=wc-orders&action=edit&id=' + f[2][0] + '\',\'_blank\')' : 'opsTab(\'claims\')');
+        return '<button class="o-row" onclick="' + on + '"><span class="o-dot ' + opsSev(f[1]) + '"></span><span class="o-code">' + esc(f[0]) + '</span><span class="o-txt">' + esc(f[1]) + '</span><span class="o-chev">›</span></button>'; }).join('') + '</div></section>' +
+      (refunds.length ? '<section class="o-sec"><div class="o-sh"><h2>Отмены с возвратом</h2><span>' + refSum.toFixed(2).replace('.', ',') + ' zł</span></div><div class="o-list">' + refunds.map(function (c) {
+        return '<a class="o-row" target="_blank" rel="noopener" href="https://sushipak.pl/wp-admin/admin.php?page=wc-orders&action=edit&id=' + esc(c.id) + '"><span class="o-code">' + esc(c.city) + '</span><span class="o-txt"><b>' + esc(c.id) + '</b> · ' + esc(c.sum) + '<em>' + esc(c.pay) + ' · ' + esc(c.reason) + '</em></span><span class="o-chev">↗</span></a>'; }).join('') + '</div></section>' : '') +
+      (OPS.ordersAi ? '<section class="o-sec"><div class="o-sh"><h2>Разбор отчёта по заказам</h2></div><div class="o-card o-prose">' + esc(OPS.ordersAi) + '</div></section>' : '');
+    var right = '<section class="o-sec"><div class="o-sh"><h2>Города</h2><span>норма ≤ 10%</span></div><div class="o-list">' + codes.map(opsCityRow).join('') + '</div></section>';
+    body = '<div class="o-cols"><div>' + left + '</div><div>' + right + '</div></div>';
   } else if (tab === 'late') {
-    body = '<div class="lbl">Все города · нажми для разбора</div>' + codes.map(opsCityRow).join('') +
-      (OPS.lateAi ? '<div class="card"><div class="lbl" style="padding:0">Разбор</div><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(OPS.lateAi) + '</div></div>' : '') +
-      '<div class="note">' + (OPS.prague ? 'Прага отдельно: ' + opsPct(OPS.prague.pct) + ' (' + OPS.prague.del + ' доставок).' : 'Прага отдельно: 20% (20 доставок).') + ' 0% при большом числе доставок — проверить переносы времени.</div>';
+    body = '<section class="o-sec"><div class="o-sh"><h2>Все города</h2><span>нажми для разбора</span></div><div class="o-grid">' + codes.map(opsCityRow).join('') + '</div></section>' +
+      (OPS.lateAi ? '<section class="o-sec"><div class="o-sh"><h2>Разбор</h2></div><div class="o-card o-prose">' + esc(OPS.lateAi) + '</div></section>' : '') +
+      '<p class="o-note">' + (OPS.prague ? 'Прага отдельно: ' + opsPct(OPS.prague.pct) + ' (' + OPS.prague.del + ' доставок).' : 'Прага отдельно: 20% (20 доставок).') + ' 0% при большом числе доставок — проверить переносы времени.</p>';
   } else if (tab === 'tasks') {
-    var tg = { over: ['просрочено', 'red'], wait: ['ждёт ответа', 'amber'], ok: ['в работе', 'green'] };
-    body = '<div class="tags" style="padding:2px 0 4px">' + [['all', 'Все'], ['over', 'Просрочено'], ['wait', 'Ждут ответа']].map(function (x) {
-      return '<button class="tag' + (OPSS.filter === x[0] ? ' red' : '') + '" style="border:none;padding:7px 12px;font-size:13px" onclick="opsFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' +
-      OPS.tasks.map(function (t, i) {
+    var tg = { over: ['просрочено', 'hi'], wait: ['ждёт ответа', 'mid'], ok: ['в работе', 'ok'] };
+    body = '<div class="o-chips">' + [['all', 'Все'], ['over', 'Просрочено'], ['wait', 'Ждут ответа']].map(function (x) {
+      return '<button class="' + (OPSS.filter === x[0] ? 'on' : '') + '" onclick="opsFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="o-grid">' + OPS.tasks.map(function (t, i) {
         if (OPSS.filter !== 'all' && t[4] !== OPSS.filter) return '';
-        return '<button class="row cand" onclick="opsTask(' + i + ')"><div class="top"><div class="nm">' + esc(t[0]) + '</div><span class="tag ' + tg[t[4]][1] + '">' + tg[t[4]][0] + '</span></div>' +
-          '<div class="mt">' + esc(t[1]) + ' · ' + esc(t[2]) + '</div>' + (OPSS.open === i ? '<div style="font-size:14px;line-height:1.45">' + esc(t[3]) + '</div>' : '') + '</button>'; }).join('') +
-      '<div class="note">Пока пример. Следующий шаг — подтягивать задачи из Битрикса через вебхук этого проекта.</div>';
+        return '<button class="o-card o-task" onclick="opsTask(' + i + ')"><div class="o-task-h"><b>' + esc(t[0]) + '</b><span class="o-pill ' + tg[t[4]][1] + '">' + tg[t[4]][0] + '</span></div>' +
+          '<div class="o-meta">' + esc(t[1]) + ' · ' + esc(t[2]) + '</div>' + (OPSS.open === i ? '<div class="o-prose" style="padding:0">' + esc(t[3]) + '</div>' : '') + '</button>'; }).join('') + '</div>' +
+      '<p class="o-note">Пока пример. Следующий шаг — подтягивать задачи из Битрикса.</p>';
   } else {
-    body = OPS.claims.map(function (c) {
-      var st = c[7] === 'hot' ? 'background:#C8102E;border-color:#C8102E;color:#fff' : c[7] === 'mid' ? 'background:#1E272C;border-color:#1E272C;color:#fff' : '';
-      var mt = c[7] === 'low' ? '' : 'color:rgba(255,255,255,.8)';
-      return '<div class="row cand" style="' + st + '"><div class="top"><div class="mt" style="' + mt + '">' + esc(c[0]) + ' · ' + esc(c[1]) + '</div><div class="mt" style="font-weight:700;' + mt + '">' + esc(c[5]) + '</div></div>' +
-        '<div class="top"><div class="nm" style="font-size:18px">' + esc(c[2]) + '</div><div class="nm">' + esc(c[3]) + '</div></div>' +
-        '<div style="font-size:14px">' + esc(c[4]) + '</div><div class="mt" style="font-weight:600;' + mt + '">' + esc(c[6]) + '</div></div>'; }).join('');
+    body = '<div class="o-grid">' + OPS.claims.map(function (c) {
+      return '<div class="o-card o-claim ' + c[7] + '"><div class="o-claim-h"><span>' + esc(c[0]) + ' · ' + esc(c[1]) + '</span><b>' + esc(c[5]) + '</b></div>' +
+        '<div class="o-claim-m"><b>' + esc(c[2]) + '</b><b>' + esc(c[3]) + '</b></div><div class="o-txt2">' + esc(c[4]) + '</div><div class="o-meta">' + esc(c[6]) + '</div></div>'; }).join('') + '</div>';
   }
-  shell(hdr + '<div class="wrap">' + body + '</div>');
+  opsShell(opsTop(sub) + kpi + tabs + body);
 }
 function opsCityRow(k) {
-  var c = OPS.cities[k];
-  return '<button class="row" onclick="go({v:\'opscity\',code:\'' + k + '\'})"><div class="code">' + esc(k) + '</div><div class="grow">' +
-    '<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="mt">' + esc(c[8] || (c[1] + ' доставок')) + '</span><b style="color:' + opsCol(c[0]) + '">' + opsPct(c[0]) + '</b></div>' +
-    '<div class="bar"><i style="width:' + Math.max(c[0], 1.5) + '%;background:' + opsCol(c[0]) + '"></i></div></div></button>';
+  var c = OPS.cities[k], v = c[0], cls = v > 30 ? 'r' : v > 10 ? 'a' : 'g';
+  return '<button class="o-row o-city" onclick="go({v:\'opscity\',code:\'' + k + '\'})"><span class="o-code">' + esc(k) + '</span>' +
+    '<span class="o-bar"><i class="' + cls + '" style="width:' + Math.min(100, Math.max(v, 1.5)) + '%"></i></span>' +
+    '<span class="o-pct ' + cls + '">' + opsPct(v) + '</span><span class="o-tag">' + esc(c[8] || '') + '</span></button>';
 }
 function renderOpsCity(k) {
-  var c = OPS.cities[k];
-  shell('<div class="hdr"><div class="hrow">' + backBtn() + '<div><div class="sub">Разбор опозданий · ' + esc(OPS.date) + '</div><div class="ttl">' + esc(k) + '</div></div></div>' +
-    '<div class="stats"><div class="stat"><b style="color:' + (c[0] > 10 ? '#FF8A80' : '#A5D6A7') + '">' + opsPct(c[0]) + '</b><span>опоздания</span></div><div class="stat"><b>' + c[1] + '</b><span>доставок</span></div><div class="stat"><b>' + c[2] + ' мин</b><span>ср. опоздание</span></div></div></div>' +
-    '<div class="wrap"><div class="card"><div class="lbl" style="padding:0">Что происходит</div><div style="font-size:14px;line-height:1.45">' + esc(c[3]) + '</div>' +
-    '<div class="mt">Кухня ' + c[4] + ' · ' + c[5] + ' заказов на сушиста · админов ' + c[6] + '</div></div>' +
-    '<div class="lbl">Курьеры · заказов · опозданий</div><div class="facts">' + c[7].map(function (x, i) {
-      return '<div class="fact"><span class="k">Курьер ' + (i + 1) + ' · ' + x[0] + ' зак.</span><span class="v" style="color:' + opsCol(x[1]) + '">' + x[1] + '%</span></div>'; }).join('') + '</div>' +
-    '<a class="call" style="background:#1E272C" href="https://t.me/sushipak_' + esc(k) + '" target="_blank" rel="noopener">Написать @sushipak_' + esc(k) + '</a></div>');
+  var c = OPS.cities[k], v = c[0], cls = v > 30 ? 'r' : v > 10 ? 'a' : 'g';
+  var top = '<div class="o-top"><div class="o-top-l"><button class="o-ic" aria-label="Назад" onclick="back()">' + ICON.back + '</button>' +
+    '<div><div class="o-sub">Разбор опозданий · ' + esc(OPS.date) + '</div><h1 class="o-h1">' + esc(k) + '</h1></div></div></div>';
+  var kpi = '<div class="o-kpis o-kpis3"><div class="o-card"><div class="o-lbl">Опоздания</div><div class="o-num ' + cls + '">' + opsPct(v) + '</div></div>' +
+    '<div class="o-card"><div class="o-lbl">Доставок</div><div class="o-num">' + c[1] + '</div></div>' +
+    '<div class="o-card"><div class="o-lbl">Ср. опоздание</div><div class="o-num">' + c[2] + '<small> мин</small></div></div></div>';
+  var cause = '<section class="o-sec"><div class="o-card o-prose"><div class="o-lbl">Что происходит</div>' + esc(c[3]) +
+    '<div class="o-meta" style="margin-top:10px">Кухня ' + c[4] + ' · ' + c[5] + ' заказов на сушиста · админов ' + c[6] + '</div></div></section>';
+  var cour = '<section class="o-sec"><div class="o-sh"><h2>Курьеры</h2><span>заказов · опозданий</span></div><div class="o-list">' + c[7].map(function (x, i) {
+    var cc = x[1] > 30 ? 'r' : x[1] > 10 ? 'a' : 'g';
+    return '<div class="o-row"><span class="o-txt">Курьер ' + (i + 1) + '<em>' + x[0] + ' заказов</em></span><span class="o-bar"><i class="' + cc + '" style="width:' + Math.max(x[1], 1.5) + '%"></i></span><span class="o-pct ' + cc + '">' + x[1] + '%</span></div>'; }).join('') + '</div></section>';
+  opsShell(top + kpi + cause + cour + '<a class="o-btn" href="https://t.me/sushipak_' + esc(k) + '" target="_blank" rel="noopener">Написать @sushipak_' + esc(k) + '</a>');
 }
 
 /* ---------- ФАКТУРЫ: сводка (руководитель) ---------- */
