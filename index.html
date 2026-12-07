@@ -238,6 +238,8 @@ function render() {
   var v = cur();
   var html = typeof v === 'string' ? v : v.v;
   if (html === 'hub') return renderHub();
+  if (html === 'ops') return renderOps(v.tab || 'today');
+  if (html === 'opscity') return renderOpsCity(v.code);
   if (html === 'fhome') return renderFHome();
   if (html === 'fcity') return renderFCity(v.code);
   if (html === 'home') return renderHome();
@@ -633,7 +635,115 @@ function renderHub() {
     '<div class="wrap" style="gap:12px;margin-top:6px">' +
     '<button class="tile" onclick="go(\'home\')"><div class="ic dark">' + ICON.user.replace('width="36" height="36"', 'width="28" height="28"') + '</div><div class="grow"><div class="nm" style="font-size:17px">Кандидаты</div><div class="mt">заявки · собеседования · найм</div></div>' + ICON.chev + '</button>' +
     '<button class="tile" onclick="go({v:\'fhome\'})"><div class="ic">🧾</div><div class="grow"><div class="nm" style="font-size:17px">Фактуры</div><div class="mt">недостающие фактуры по точкам</div></div>' + ICON.chev + '</button>' +
+    '<button class="tile" onclick="go({v:\'ops\'})"><div class="ic dark">' + ICON.chart.replace('width="20" height="20"', 'width="26" height="26"') + '</div><div class="grow"><div class="nm" style="font-size:17px">Панель OPS</div><div class="mt">опоздания · Битрикс · жалобы</div></div>' + ICON.chev + '</button>' +
     '</div>');
+}
+
+/* ---------- ПАНЕЛЬ OPS (руководитель) ----------
+   Пока данные вписаны здесь (отчёт за 06.12). Позже — из Apps Script (action: 'ops'). */
+var OPS = {
+  date: 'отчёт за 06.12', pl: { pct: 25.8, del: 1031, late: 266 },
+  // код: [доля %, доставок, ср. опоздание мин, что происходит, кухня, заказов на сушиста, админов, [[заказов, % опозданий] по курьерам], пометка]
+  cities: {
+    RZE: [73.7, 19, 65, '14 из 14 опоздавших выехали позже обещанного — кухня или выдача.', 2, '9,5', 1, [[10, 80], [9, 67]], 'кухня'],
+    KLC: [73.3, 15, 61, '9 из 11 выехали поздно, админа на смене не было, 5 отмен «долгое ожидание».', 2, '7,5', 0, [[9, 78], [6, 67]], 'нет админа'],
+    KTW: [43.3, 90, 14, 'Опаздывают все 7 курьеров — проблема системная.', 6, '15,0', 2, [[20, 45], [17, 53], [14, 43], [10, 50], [10, 30], [9, 33], [9, 44]], 'все курьеры'],
+    ZAB: [39, 41, 39, 'Выезд вовремя, но дорога 46 мин. Курьер 3: пробег 171 км против 88 по GPS.', 2, '20,5', 2, [[13, 46], [12, 50], [8, 0], [7, 57], [1, 100]], ''],
+    TOR: [37, 27, 21, 'Срыв в первые часы работы — точка не готова к первым заказам.', 3, '9,0', 1, [[14, 43], [13, 31]], ''],
+    KRK: [31.5, 73, 16, 'Курьеры 4 и 5 опаздывают в 50–60% заказов.', 6, '12,2', 2, [[14, 14], [13, 38], [12, 25], [12, 50], [10, 60], [10, 20]], ''],
+    SZC: [29.5, 61, 9, 'Курьеры 2 и 4 — 43–50% опозданий.', 5, '12,2', 1, [[16, 13], [16, 50], [15, 20], [14, 43]], ''],
+    GDY: [29.2, 48, 16, 'Админа на смене не было, по 16 заказов на курьера.', 4, '12,0', 0, [[18, 28], [16, 25], [14, 36]], 'нет админа'],
+    LBN: [26.7, 60, 11, '20 заказов на сушиста — кухня перегружена.', 3, '20,0', 1, [[16, 25], [16, 19], [15, 47], [13, 15]], 'кухня'],
+    POZ: [26.2, 103, 11, 'Курьер 2 — 41% опозданий.', 7, '14,7', 2, [[18, 17], [17, 41], [17, 24], [16, 25], [15, 20], [15, 33], [5, 20]], ''],
+    LDZ: [25.7, 74, 18, 'Опоздания у всех курьеров, 6 заказов дольше 30 мин.', 5, '14,8', 1, [[18, 33], [16, 19], [14, 21], [14, 21], [12, 33]], ''],
+    WRO: [20.5, 122, 10, 'Курьер 1 — 45% при 20 заказах.', 8, '15,3', 2, [[20, 45], [19, 16], [19, 11], [18, 17], [16, 19], [15, 27], [15, 13]], ''],
+    WAW: [17.1, 82, 15, 'Курьер 7: пробег 76 км против 57 по GPS.', 5, '16,4', 1, [[17, 18], [17, 29], [13, 8], [12, 17], [11, 18], [9, 33], [3, 33]], ''],
+    GDN: [16.9, 77, 10, 'Курьер 7 — 57%. Курьер 5: ошибочный старт смены 0:00.', 7, '11,0', 1, [[12, 17], [11, 0], [11, 9], [10, 10], [9, 11], [8, 38], [7, 57], [7, 14], [2, 0]], ''],
+    BDG: [9.7, 62, 7, 'У порога нормы.', 4, '15,5', 1, [[15, 0], [14, 21], [14, 14], [10, 20], [9, 11]], 'у порога'],
+    BIA: [2.9, 34, 2, 'Всё хорошо.', 2, '17,0', 1, [[13, 8], [12, 0], [9, 0]], ''],
+    WAW2: [0, 43, 0, '14 переносов времени доставки — опоздания скрыты, цифре не верить.', 3, '14,3', 1, [[11, 0], [11, 0], [11, 0], [10, 0]], 'переносы']
+  },
+  flags: [['WAW2', '14 переносов времени доставки — опоздания скрыты'], ['KLC', '5 отмен «долгое ожидание», к возврату 696,83 zł'], ['ZAB', 'Курьер 3: пробег 171 км, по GPS 88 км'], ['PRG', 'Bolt: цены −30% от сайта в 4 ручных заказах']],
+  // [название, кто, срок, подробно, статус over|wait|ok] — пример, позже из Битрикса
+  tasks: [
+    ['Поднятие оценки Pyszne — KRK', 'УПР Oksana Unich', 'срок 05.12', 'Последний ответ УПР 3 дня назад. Оценка 4,3, цель 4,5.', 'over'],
+    ['Faktury — недостающие в Saldeo', 'LDZ, OPR, SUP2, KTW, NIK, WAW2', 'срок 08.12', 'По сводке «Фактуры 11/2026» не все точки сдали.', 'wait'],
+    ['Поднятие оценки Pyszne — KTW', 'УПР Oleg Pyvovar', 'срок 10.12', 'Ты написал вчера в 18:40, ответа пока нет.', 'wait'],
+    ['Закрытие месяца — Хребтов (ZAB)', 'расчёт не сходится', 'срок 09.12', '262,9 ч, бонусы 400 zł, авансы 1 756 zł — ждём сверку бухгалтерии.', 'wait'],
+    ['Возвраты UBER/GLOVO', 'неделя 30.11–06.12', 'срок 08.12', 'Скрипт перенёс суммы в ТАБЛИЦУ ОПР.', 'ok']
+  ],
+  // [платформа, город, заказ, сумма, причина, срок, статус, срочность hot|mid|low]
+  claims: [
+    ['Pyszne', 'KTW', '674HRV', '151,44 zł', 'Несвежее, переварено', 'до 07.12 12:41', 'ответ отправлен', 'hot'],
+    ['Pyszne', 'KRK', 'YTQQHF', '171,44 zł', 'Заказ не доставлен', 'до 07.12 12:36', 'ответ отправлен', 'hot'],
+    ['Pyszne', 'SZC', 'QR7WVT', '154,36 zł', 'Несвежие продукты', 'до 08.12 13:18', 'ответ отправлен', 'mid'],
+    ['Wolt', 'KRK', '#954 · #956', '—', 'Клиент не получил заказ', 'решение за Wolt', 'ответ отправлен', 'mid'],
+    ['Pyszne', 'SZC', '34JWKG', '34,83 zł', 'Температура еды', 'до 12.12', 'возражение отправлено', 'low'],
+    ['Pyszne', 'KLC', '3WTBTY', '43,09 zł', 'Перепутан заказ', 'до 14.12', 'возражение отправлено', 'low'],
+    ['Pyszne', '—', 'FM44BK', '183 zł', 'Ответили после 48 ч', 'закрыто', 'деньги вернули клиенту', 'low']
+  ]
+};
+var OPSS = { open: -1, filter: 'all' };
+function opsCol(v) { return v > 30 ? '#C8102E' : v > 10 ? '#B26A00' : '#2E7D32'; }
+function opsPct(v) { return String(v).replace('.', ',') + '%'; }
+function opsTab(t) { S.view[S.view.length - 1] = { v: 'ops', tab: t }; render(); window.scrollTo(0, 0); }
+function opsTask(i) { OPSS.open = OPSS.open === i ? -1 : i; render(); }
+function opsFilter(f) { OPSS.filter = f; OPSS.open = -1; render(); }
+function renderOps(tab) {
+  var codes = Object.keys(OPS.cities);
+  var over = codes.filter(function (k) { return OPS.cities[k][0] > 10; }).length;
+  var hot = OPS.claims.filter(function (c) { return c[7] === 'hot'; }).length;
+  var wait = OPS.tasks.filter(function (t) { return t[4] !== 'ok'; }).length;
+  var seg = '<div class="chips">' + [['today', 'Сегодня'], ['late', 'Опоздания'], ['tasks', 'Битрикс'], ['claims', 'Жалобы']].map(function (x) {
+    return '<button class="chip' + (tab === x[0] ? ' on' : '') + '" onclick="opsTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+  var hdr = '<div class="hdr"><div class="hrow">' + backBtn() + '<div><div class="sub">' + esc(OPS.date) + '</div><div class="ttl">Панель OPS</div></div></div>' +
+    '<div class="stats"><button class="stat" onclick="opsTab(\'late\')"><b style="color:#FF8A80">' + opsPct(OPS.pl.pct) + '</b><span>опоздания · норма ≤10%</span></button>' +
+    '<button class="stat" onclick="opsTab(\'claims\')"><b>' + hot + '</b><span>жалобы горят</span></button>' +
+    '<button class="stat" onclick="opsTab(\'tasks\')"><b>' + wait + '</b><span>задач ждут</span></button></div>' + seg + '</div>';
+  var body = '';
+  if (tab === 'today') {
+    body = '<div class="lbl">Проверить сегодня</div>' + OPS.flags.map(function (f) {
+      var on = f[0] === 'PRG' ? 'opsTab(\'claims\')' : 'go({v:\'opscity\',code:\'' + f[0] + '\'})';
+      return '<button class="row" onclick="' + on + '"><div class="code">' + esc(f[0]) + '</div><div class="grow"><div class="nm" style="font-size:14px;font-weight:600">' + esc(f[1]) + '</div></div>' + ICON.chev + '</button>'; }).join('') +
+      '<div class="lbl">Худшие по опозданиям</div>' + codes.slice(0, 3).map(opsCityRow).join('') +
+      '<div class="note">' + over + ' из ' + codes.length + ' городов выше 10%. Всего ' + OPS.pl.del + ' доставок, ' + OPS.pl.late + ' с опозданием.</div>';
+  } else if (tab === 'late') {
+    body = '<div class="lbl">Все города · нажми для разбора</div>' + codes.map(opsCityRow).join('') +
+      '<div class="note">Прага отдельно: 20% (20 доставок). WAW2 — 0% из-за переносов времени, цифре не верить.</div>';
+  } else if (tab === 'tasks') {
+    var tg = { over: ['просрочено', 'red'], wait: ['ждёт ответа', 'amber'], ok: ['в работе', 'green'] };
+    body = '<div class="tags" style="padding:2px 0 4px">' + [['all', 'Все'], ['over', 'Просрочено'], ['wait', 'Ждут ответа']].map(function (x) {
+      return '<button class="tag' + (OPSS.filter === x[0] ? ' red' : '') + '" style="border:none;padding:7px 12px;font-size:13px" onclick="opsFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>' +
+      OPS.tasks.map(function (t, i) {
+        if (OPSS.filter !== 'all' && t[4] !== OPSS.filter) return '';
+        return '<button class="row cand" onclick="opsTask(' + i + ')"><div class="top"><div class="nm">' + esc(t[0]) + '</div><span class="tag ' + tg[t[4]][1] + '">' + tg[t[4]][0] + '</span></div>' +
+          '<div class="mt">' + esc(t[1]) + ' · ' + esc(t[2]) + '</div>' + (OPSS.open === i ? '<div style="font-size:14px;line-height:1.45">' + esc(t[3]) + '</div>' : '') + '</button>'; }).join('') +
+      '<div class="note">Пока пример. Следующий шаг — подтягивать задачи из Битрикса через вебхук этого проекта.</div>';
+  } else {
+    body = OPS.claims.map(function (c) {
+      var st = c[7] === 'hot' ? 'background:#C8102E;border-color:#C8102E;color:#fff' : c[7] === 'mid' ? 'background:#1E272C;border-color:#1E272C;color:#fff' : '';
+      var mt = c[7] === 'low' ? '' : 'color:rgba(255,255,255,.8)';
+      return '<div class="row cand" style="' + st + '"><div class="top"><div class="mt" style="' + mt + '">' + esc(c[0]) + ' · ' + esc(c[1]) + '</div><div class="mt" style="font-weight:700;' + mt + '">' + esc(c[5]) + '</div></div>' +
+        '<div class="top"><div class="nm" style="font-size:18px">' + esc(c[2]) + '</div><div class="nm">' + esc(c[3]) + '</div></div>' +
+        '<div style="font-size:14px">' + esc(c[4]) + '</div><div class="mt" style="font-weight:600;' + mt + '">' + esc(c[6]) + '</div></div>'; }).join('');
+  }
+  shell(hdr + '<div class="wrap">' + body + '</div>');
+}
+function opsCityRow(k) {
+  var c = OPS.cities[k];
+  return '<button class="row" onclick="go({v:\'opscity\',code:\'' + k + '\'})"><div class="code">' + esc(k) + '</div><div class="grow">' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="mt">' + esc(c[8] || (c[1] + ' доставок')) + '</span><b style="color:' + opsCol(c[0]) + '">' + opsPct(c[0]) + '</b></div>' +
+    '<div class="bar"><i style="width:' + Math.max(c[0], 1.5) + '%;background:' + opsCol(c[0]) + '"></i></div></div></button>';
+}
+function renderOpsCity(k) {
+  var c = OPS.cities[k];
+  shell('<div class="hdr"><div class="hrow">' + backBtn() + '<div><div class="sub">Разбор опозданий · ' + esc(OPS.date) + '</div><div class="ttl">' + esc(k) + '</div></div></div>' +
+    '<div class="stats"><div class="stat"><b style="color:' + (c[0] > 10 ? '#FF8A80' : '#A5D6A7') + '">' + opsPct(c[0]) + '</b><span>опоздания</span></div><div class="stat"><b>' + c[1] + '</b><span>доставок</span></div><div class="stat"><b>' + c[2] + ' мин</b><span>ср. опоздание</span></div></div></div>' +
+    '<div class="wrap"><div class="card"><div class="lbl" style="padding:0">Что происходит</div><div style="font-size:14px;line-height:1.45">' + esc(c[3]) + '</div>' +
+    '<div class="mt">Кухня ' + c[4] + ' · ' + c[5] + ' заказов на сушиста · админов ' + c[6] + '</div></div>' +
+    '<div class="lbl">Курьеры · заказов · опозданий</div><div class="facts">' + c[7].map(function (x, i) {
+      return '<div class="fact"><span class="k">Курьер ' + (i + 1) + ' · ' + x[0] + ' зак.</span><span class="v" style="color:' + opsCol(x[1]) + '">' + x[1] + '%</span></div>'; }).join('') + '</div>' +
+    '<a class="call" style="background:#1E272C" href="https://t.me/sushipak_' + esc(k) + '" target="_blank" rel="noopener">Написать @sushipak_' + esc(k) + '</a></div>');
 }
 
 /* ---------- ФАКТУРЫ: сводка (руководитель) ---------- */
