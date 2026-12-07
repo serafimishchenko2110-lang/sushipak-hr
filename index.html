@@ -703,33 +703,76 @@ var OPS = {
     ['Pyszne', '—', 'FM44BK', '183 zł', 'Ответили после 48 ч', 'закрыто', 'деньги вернули клиенту', 'low']
   ]
 };
-var OPSS = { open: -1, filter: 'all' };
+var OPSS = { open: -1, filter: 'all', loaded: false, live: false, at: '' };
+// живые данные с сервера (ops.gs): опоздания из PDF и флаги из отчёта по заказам
+function opsNote(c, noAdmin) {
+  var cs = c.couriers || [], bad = cs.filter(function (x) { return x.orders >= 3 && x.pct > 30; });
+  if (c.pct === 0 && c.del > 15) return 'проверить переносы';
+  if ((noAdmin || []).indexOf(c.code) >= 0 || c.admins === 0) return 'нет админа';
+  if (c.pct > 10 && cs.length && bad.length >= Math.max(2, Math.ceil(cs.length * 0.6))) return 'все курьеры';
+  if (c.perSushi >= 18) return 'кухня';
+  if (c.pct > 7 && c.pct <= 10) return 'у порога';
+  return '';
+}
+function opsApply(d) {
+  if (!d) return;
+  var fmtT = function (ms) { var t = new Date(ms); return ('0' + t.getDate()).slice(-2) + '.' + ('0' + (t.getMonth() + 1)).slice(-2) + ' ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); };
+  if (d.late && d.late.cities && d.late.cities.length) {
+    var L = d.late, cities = {};
+    L.cities.forEach(function (c) {
+      cities[c.code] = [c.pct, c.del, c.avg, c.cause || '', c.kitchen || 0, String(c.perSushi || 0).replace('.', ','), c.admins == null ? '—' : c.admins,
+        (c.couriers || []).map(function (x) { return [x.orders, x.pct]; }), opsNote(c, L.noAdmin)];
+    });
+    OPS.cities = cities;
+    if (L.pl) OPS.pl = { pct: L.pl.pct, del: L.pl.del, late: L.pl.late };
+    OPS.date = 'отчёт за ' + (L.date || '') ;
+    OPS.prague = L.prague || null;
+    OPS.lateAi = d.lateAi || '';
+    OPSS.live = true; OPSS.at = fmtT(d.lateAt);
+  }
+  if (d.orders && d.orders.flags) {
+    OPS.flags = d.orders.flags.map(function (f) { return [f.city, f.text, f.ids || []]; });
+    OPS.refunds = (d.orders.cancels || []).filter(function (c) { return c.refund; });
+    OPS.ordersAi = d.ordersAi || '';
+    OPSS.ordersAt = fmtT(d.ordersAt);
+  }
+}
+function opsLoadLive(cb) {
+  OPSS.loaded = true;
+  if (S.sid === 'DEMO') return cb();
+  call({ action: 'ops' }, function (d) { opsApply(d); cb(); }, function () { cb(); });
+}
 function opsCol(v) { return v > 30 ? '#C8102E' : v > 10 ? '#B26A00' : '#2E7D32'; }
 function opsPct(v) { return String(v).replace('.', ',') + '%'; }
 function opsTab(t) { S.view[S.view.length - 1] = { v: 'ops', tab: t }; render(); window.scrollTo(0, 0); }
 function opsTask(i) { OPSS.open = OPSS.open === i ? -1 : i; render(); }
 function opsFilter(f) { OPSS.filter = f; OPSS.open = -1; render(); }
 function renderOps(tab) {
+  if (!OPSS.loaded) return opsLoadLive(render);
   var codes = Object.keys(OPS.cities);
   var over = codes.filter(function (k) { return OPS.cities[k][0] > 10; }).length;
   var hot = OPS.claims.filter(function (c) { return c[7] === 'hot'; }).length;
   var wait = OPS.tasks.filter(function (t) { return t[4] !== 'ok'; }).length;
   var seg = '<div class="chips">' + [['today', 'Сегодня'], ['late', 'Опоздания'], ['tasks', 'Битрикс'], ['claims', 'Жалобы']].map(function (x) {
     return '<button class="chip' + (tab === x[0] ? ' on' : '') + '" onclick="opsTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
-  var hdr = '<div class="hdr"><div class="hrow">' + backBtn() + '<div><div class="sub">' + esc(OPS.date) + '</div><div class="ttl">Панель OPS</div></div></div>' +
+  var hdr = '<div class="hdr"><div class="hrow">' + backBtn() + '<div><div class="sub">' + esc(OPS.date) + (OPSS.live ? ' · обновлено ' + esc(OPSS.at) : ' · пример, перешли боту PDF') + '</div><div class="ttl">Панель OPS</div></div></div>' +
     '<div class="stats"><button class="stat" onclick="opsTab(\'late\')"><b style="color:#FF8A80">' + opsPct(OPS.pl.pct) + '</b><span>опоздания · норма ≤10%</span></button>' +
     '<button class="stat" onclick="opsTab(\'claims\')"><b>' + hot + '</b><span>жалобы горят</span></button>' +
     '<button class="stat" onclick="opsTab(\'tasks\')"><b>' + wait + '</b><span>задач ждут</span></button></div>' + seg + '</div>';
   var body = '';
   if (tab === 'today') {
     body = '<div class="lbl">Проверить сегодня</div>' + OPS.flags.map(function (f) {
-      var on = f[0] === 'PRG' ? 'opsTab(\'claims\')' : 'go({v:\'opscity\',code:\'' + f[0] + '\'})';
+      var on = OPS.cities[f[0]] ? 'go({v:\'opscity\',code:\'' + f[0] + '\'})' : (f[2] && f[2][0] ? 'window.open(\'https://sushipak.pl/wp-admin/admin.php?page=wc-orders&action=edit&id=' + f[2][0] + '\',\'_blank\')' : 'opsTab(\'claims\')');
       return '<button class="row" onclick="' + on + '"><div class="code">' + esc(f[0]) + '</div><div class="grow"><div class="nm" style="font-size:14px;font-weight:600">' + esc(f[1]) + '</div></div>' + ICON.chev + '</button>'; }).join('') +
+      (OPS.refunds && OPS.refunds.length ? '<div class="lbl">Отмены с возвратом (онлайн)</div>' + OPS.refunds.map(function (c) {
+        return '<a class="row" style="text-decoration:none" target="_blank" rel="noopener" href="https://sushipak.pl/wp-admin/admin.php?page=wc-orders&action=edit&id=' + esc(c.id) + '"><div class="code">' + esc(c.city) + '</div><div class="grow"><div class="nm" style="font-size:14px">' + esc(c.id) + ' · ' + esc(c.sum) + '</div><div class="mt">' + esc(c.pay) + ' · ' + esc(c.reason) + '</div></div>' + ICON.chev + '</a>'; }).join('') : '') +
+      (OPS.ordersAi ? '<div class="card"><div class="lbl" style="padding:0">Разбор отчёта по заказам</div><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(OPS.ordersAi) + '</div></div>' : '') +
       '<div class="lbl">Худшие по опозданиям</div>' + codes.slice(0, 3).map(opsCityRow).join('') +
       '<div class="note">' + over + ' из ' + codes.length + ' городов выше 10%. Всего ' + OPS.pl.del + ' доставок, ' + OPS.pl.late + ' с опозданием.</div>';
   } else if (tab === 'late') {
     body = '<div class="lbl">Все города · нажми для разбора</div>' + codes.map(opsCityRow).join('') +
-      '<div class="note">Прага отдельно: 20% (20 доставок). WAW2 — 0% из-за переносов времени, цифре не верить.</div>';
+      (OPS.lateAi ? '<div class="card"><div class="lbl" style="padding:0">Разбор</div><div style="font-size:14px;line-height:1.5;white-space:pre-line">' + esc(OPS.lateAi) + '</div></div>' : '') +
+      '<div class="note">' + (OPS.prague ? 'Прага отдельно: ' + opsPct(OPS.prague.pct) + ' (' + OPS.prague.del + ' доставок).' : 'Прага отдельно: 20% (20 доставок).') + ' 0% при большом числе доставок — проверить переносы времени.</div>';
   } else if (tab === 'tasks') {
     var tg = { over: ['просрочено', 'red'], wait: ['ждёт ответа', 'amber'], ok: ['в работе', 'green'] };
     body = '<div class="tags" style="padding:2px 0 4px">' + [['all', 'Все'], ['over', 'Просрочено'], ['wait', 'Ждут ответа']].map(function (x) {
