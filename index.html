@@ -269,11 +269,11 @@ body:has(.pin) .spin{display:none}
 @media (max-height:620px){.pin-box{padding:14px 16px}.pin .key{height:46px}.pin .dots{margin-top:8px}}
 .intro{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,7,5,.55);font-family:var(--mono);color:#8FB89D;font-size:15px;line-height:1.9;transition:opacity .25s}
 .intro.off{opacity:0}
-.intro>div{width:100%;max-width:340px;padding:22px 20px;border:1px solid #1D3A29;border-radius:10px;background:rgba(4,9,6,.92);min-height:226px;white-space:pre-line}
+.intro>div{width:100%;max-width:340px;padding:22px 20px;border:1px solid #1D3A29;border-radius:10px;background:rgba(4,9,6,.92);white-space:nowrap;text-align:center}
 .intro b{color:#4DFF95;font-weight:700}
-.intro .ok{display:block;margin-top:8px;font-size:23px;line-height:1.4;letter-spacing:.04em;white-space:nowrap}
+.intro .ok{display:block;font-size:23px;line-height:1.4;letter-spacing:.04em;white-space:nowrap}
 .intro>div.yes{border-color:#4DFF95;box-shadow:0 0 28px rgba(77,255,149,.28);transition:border-color .3s,box-shadow .3s}
-.intro .sir{display:block}
+.intro .sir{display:block;margin-top:4px}
 @media (max-width:350px){.intro{font-size:13px}.intro .ok{font-size:19px}}
 html[data-boss][data-theme="dark"],html[data-boss][data-theme="dark"] .o{--bg:#060A08;--sf:#0C130F;--sf2:#121C16;--bd:#1E3026;--tx:#E3F2E8;--mt:#86A191;--brand:#4DFF95;--ac:#4DFF95;--act:#04120A}
 html[data-boss][data-theme="dark"] :is(.btn.primary,.fab,.badge,.opt.time.on,.tile .ic:not(.dark)){color:#04120A}
@@ -513,7 +513,7 @@ function sndWake() {
 function sndLive() { return sndGet() === 'on' && SND.c && SND.c.state === 'running'; }
 function sndLoad() {
   if (!SND.c) return;
-  ['1', '2', '3', 'ok', 'no'].forEach(function (k) {
+  ['ok'].forEach(function (k) {
     if (SND.b[k]) return;
     SND.b[k] = 'wait';
     fetch('voice/' + k + '.mp3?v=4').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
@@ -535,37 +535,32 @@ function hum(on) {
   if (!on) { if (SND.hum) { t = SND.c.currentTime; g = SND.hum; SND.hum = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .25); g.stops.forEach(function (o) { o.stop(t + 1.5); }); } return; }
   if (!sndLive() || SND.hum) return;
   t = SND.c.currentTime; g = SND.c.createGain(); f = SND.c.createBiquadFilter();
-  f.type = 'lowpass'; f.frequency.setValueAtTime(120, t); f.frequency.linearRampToValueAtTime(520, t + 7);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + 2.5);
-  g.stops = [55, 82.6, 110.4].map(function (h) { var o = SND.c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * .6, t); o.frequency.exponentialRampToValueAtTime(h, t + 2.5); o.connect(f); o.start(t); return o; });
+  f.type = 'lowpass'; f.frequency.setValueAtTime(120, t); f.frequency.linearRampToValueAtTime(520, t + 4);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + 1.2);
+  g.stops = [55, 82.6, 110.4].map(function (h) { var o = SND.c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * .6, t); o.frequency.exponentialRampToValueAtTime(h, t + 1.5); o.connect(f); o.start(t); return o; });
   f.connect(g); g.connect(SND.c.destination); SND.hum = g;
 }
 function sndToggle() { sndSet(sndGet() === 'on' ? 'off' : 'on'); sndWake(); sndLoad(); render(); if (sndGet() === 'on') setTimeout(function () { say('ok'); }, 400); else hush(); }
 /* Приветствие руководителя после PIN; нажатие пропускает */
 function intro() {
   var el = document.createElement('div'), box = document.createElement('div'), end = 0, tm = 0;
-  var lines = ['> подключение к серверу… ок', '> проверка кода… ок', '> расшифровка данных… ок'], word = 'ВХОД РАЗРЕШЁН', old = '', n = 0, k = 0, until = 0;
+  var word = 'ВХОД РАЗРЕШЁН', sir = 'с возвращением, сэр', k = 0, from = 0, len = 0, wait = 0;
   el.className = 'intro'; el.setAttribute('role', 'status'); el.appendChild(box); document.body.appendChild(el);
   function close() { if (end) return; end = 1; clearTimeout(tm); hush(); hum(false); rain(false); render(); el.className = 'intro off'; setTimeout(function () { el.remove(); }, 260); }
   el.onclick = close;
-  function draw(t, big) { box.innerHTML = esc(old + t) + (big ? '\n<b class="ok">' + big + '</b>' : '<i class="cur"></i>'); }
-  // строки печатаются по букве, в конце надпись собирается из цифр
-  function type() {
-    if (n === lines.length) { k = 0; return decode(); }
-    if (!k) until = Date.now() + say(String(n + 1));
-    draw(lines[n].slice(0, ++k));
-    if (k < lines[n].length) { tm = setTimeout(type, lines[n][k - 1] === '…' ? 650 : 55); return; }
-    old += lines[n] + '\n'; n++; k = 0; tm = setTimeout(type, Math.max(450, until - Date.now() + 250));
-  }
+  function draw(big, low) { box.innerHTML = '<b class="ok">' + big + '</b><span class="sir">' + (low || '&nbsp;') + '</span>'; }
+  // надпись собирается из цифр, вторая строка появляется вместе с голосом
   function decode() {
-    if (!k) until = Date.now() + say('ok');
+    if (!k && SND.b.ok === 'wait' && wait++ < 20) { tm = setTimeout(decode, 100); return; } // ждём загрузку голоса, не дольше 2 с
+    if (!k) { hum(true); from = Date.now(); len = say('ok'); }
     var done = Math.floor(k++ / 2);
-    draw('', word.split('').map(function (c, i) { return i < done || c === ' ' ? c : Math.floor(Math.random() * 10); }).join(''));
-    if (done < word.length) tm = setTimeout(decode, 50);
-    else { box.className = 'yes'; box.innerHTML += '<span class="sir">с возвращением, сэр</span>'; tm = setTimeout(close, Math.max(2200, until - Date.now() + 900)); }
+    draw(word.split('').map(function (c, i) { return i < done || c === ' ' ? c : Math.floor(Math.random() * 10); }).join(''));
+    if (done < word.length) { tm = setTimeout(decode, 50); return; }
+    box.className = 'yes';
+    tm = setTimeout(function () { draw(word, sir); tm = setTimeout(close, Math.max(2200, from + len - Date.now() + 700)); }, Math.max(0, from + 2050 - Date.now()));
   }
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { old = lines.join('\n') + '\n'; draw('', word); tm = setTimeout(close, 2500); say('ok'); }
-  else tm = setTimeout(function () { hum(true); type(); }, 500);
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(word, sir); tm = setTimeout(close, Math.max(2500, say('ok') + 700)); }
+  else { draw('&nbsp;'); tm = setTimeout(decode, 400); }
 }
 function pinKey(k) {
   sndWake(); if (sndGet() === 'on') sndLoad();
@@ -580,7 +575,7 @@ function pinKey(k) {
       if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('success');
       var next = boss ? intro : render;
       if (d.data) { S.data = d.data; next(); } else load(next);
-    }, function (e) { S.pin = ''; say('no'); if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('error'); renderPin(e); });
+    }, function (e) { S.pin = ''; if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('error'); renderPin(e); });
   }
 }
 
