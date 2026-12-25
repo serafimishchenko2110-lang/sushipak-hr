@@ -989,8 +989,20 @@ function dscSet(id, what, city) {
   if (what === 'x' && !confirm('Отказать в скидке по этому заказу?')) return;
   dscCall({ action: 'dscSet', id: id, what: what, city: city || '' }, what === 'd' ? 'Скидка отмечена' : what === 'x' ? 'Отказ записан' : '');
 }
-function dscCopy(code) {
-  try { navigator.clipboard.writeText(code).then(function () { toast('Купон скопирован: ' + code); }, function () { prompt('Купон:', code); }); } catch (e) { prompt('Купон:', code); }
+// Копируем сразу по нажатию: так работает и внутри Telegram на телефоне
+function dscCopy(code, quiet) {
+  var t = document.createElement('textarea'), ok = false;
+  t.value = code; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(t); t.select(); t.setSelectionRange(0, code.length);
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  t.remove();
+  if (ok) { toast('Купон скопирован: ' + code); return; }
+  try { navigator.clipboard.writeText(code).then(function () { toast('Купон скопирован: ' + code); }, function () { if (!quiet) prompt('Купон:', code); }); } catch (e) { if (!quiet) prompt('Купон:', code); }
+}
+function dscGo(id) {
+  var r = DS.d.rows.filter(function (x) { return x.id === id; })[0], c = DS.d.coupons.filter(function (x) { return x.code === r.city; })[0];
+  if (c && c.coupon) dscCopy(c.coupon, true);
+  dscOpen(r.url);
 }
 function dscOpen(url) { if (TG && TG.openLink) TG.openLink(url); else window.open(url, '_blank'); }
 function dscCities(fn, on) {
@@ -1019,10 +1031,11 @@ function dscItem(r) {
   var open = '<button class="btn" onclick="dscOpen(' + esc(JSON.stringify(r.url)) + ')">Открыть заказ</button>';
   if (r.st === 'done' || r.st === 'no') return '<div class="card">' + top + open + '</div>';
   if (r.st === 'city') return '<div class="card">' + top + '<button class="btn primary" onclick="dscPickCity(\'' + r.id + '\')">Выбрать город</button><div class="grid2">' + open + '<button class="btn danger" onclick="dscSet(\'' + r.id + '\',\'x\')">Отказ</button></div></div>';
-  return '<div class="card">' + top + '<div class="grid2">' +
-    (c && c.coupon ? '<button class="btn" onclick="dscCopy(\'' + esc(c.coupon).replace(/&#39;/g, '') + '\')">Купон <b>' + esc(c.coupon) + '</b></button>' : '<div class="tag red" style="align-self:center">нет купона в таблице</div>') + open + '</div>' +
+  var cp = c && c.coupon;
+  return '<div class="card">' + top + (cp ? '<button class="btn primary" onclick="dscGo(\'' + r.id + '\')">Скопировать купон и открыть</button>' : '<div class="tag red">Для этого города нет купона в таблице</div>' + open) +
     '<div class="grid2"><button class="btn green" onclick="dscSet(\'' + r.id + '\',\'d\')">Готово</button><button class="btn danger" onclick="dscSet(\'' + r.id + '\',\'x\')">Отказ</button></div>' +
-    '<button class="link" style="border:none;background:none;padding:4px" onclick="dscPickCity(\'' + r.id + '\')">Не тот город</button></div>';
+    '<div class="hrow" style="justify-content:space-between">' + (cp ? '<button class="link" style="border:none;background:none;padding:8px 4px" onclick="dscCopy(' + esc(JSON.stringify(cp)) + ')">Только купон: ' + esc(cp) + '</button>' : '<span></span>') +
+    '<button class="link" style="border:none;background:none;padding:8px 4px" onclick="dscPickCity(\'' + r.id + '\')">Не тот город</button></div></div>';
 }
 function dscStat() {
   var day = new Date(); day.setHours(0, 0, 0, 0);
