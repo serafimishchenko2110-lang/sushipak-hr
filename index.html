@@ -267,8 +267,11 @@ body:has(.intro:not(.off)) .pin{visibility:hidden}
 @media (max-height:620px){.pin-box{padding:14px 16px}.pin .key{height:46px}.pin .dots{margin-top:8px}}
 .intro{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,7,5,.55);font-family:var(--mono);color:#8FB89D;font-size:15px;line-height:1.9;transition:opacity .25s}
 .intro.off{opacity:0}
-.intro>div{width:100%;max-width:340px;padding:22px 20px;border:1px solid #1D3A29;border-radius:10px;background:rgba(4,9,6,.92);min-height:170px;white-space:pre-line}
+.intro>div{width:100%;max-width:340px;padding:22px 20px;border:1px solid #1D3A29;border-radius:10px;background:rgba(4,9,6,.92);min-height:200px;white-space:pre-line}
 .intro b{color:#4DFF95;font-weight:700}
+.intro .ok{display:block;margin-top:8px;font-size:23px;line-height:1.4;letter-spacing:.04em;white-space:nowrap}
+.intro>div.yes{border-color:#4DFF95;box-shadow:0 0 28px rgba(77,255,149,.28);transition:border-color .3s,box-shadow .3s}
+@media (max-width:350px){.intro{font-size:13px}.intro .ok{font-size:19px}}
 html[data-boss][data-theme="dark"],html[data-boss][data-theme="dark"] .o{--bg:#060A08;--sf:#0C130F;--sf2:#121C16;--bd:#1E3026;--tx:#E3F2E8;--mt:#86A191;--brand:#4DFF95;--ac:#4DFF95;--act:#04120A}
 html[data-boss][data-theme="dark"] :is(.btn.primary,.fab,.badge,.opt.time.on,.tile .ic:not(.dark)){color:#04120A}
 html[data-boss] :is(.ttl,.o-h1){font-family:var(--mono);letter-spacing:-.03em}
@@ -492,14 +495,26 @@ function rain(on) {
 function myName() { var w = String((S.me && S.me.name) || '').trim().split(/\s+/); return /^sushipak$/i.test(w[0]) ? w[w.length - 1] : w[0]; }
 /* Приветствие руководителя после PIN; нажатие пропускает */
 function intro() {
-  var el = document.createElement('div'), box = document.createElement('div'), n = 0, end = 0;
-  var lines = ['> проверка кода… ок', '> доступ разрешён', '', '<b>' + esc(myName()) + '</b>', 'региональный менеджер'];
-  el.className = 'intro'; el.appendChild(box); document.body.appendChild(el);
-  function close() { if (end) return; end = 1; clearInterval(iv); rain(false); render(); el.className = 'intro off'; setTimeout(function () { el.remove(); }, 260); }
+  var el = document.createElement('div'), box = document.createElement('div'), end = 0, tm = 0;
+  var lines = ['> подключение к серверу… ок', '> проверка кода… ок', '> расшифровка данных… ок'], word = 'ВХОД РАЗРЕШЁН', old = '', n = 0, k = 0;
+  el.className = 'intro'; el.setAttribute('role', 'status'); el.appendChild(box); document.body.appendChild(el);
+  function close() { if (end) return; end = 1; clearTimeout(tm); rain(false); render(); el.className = 'intro off'; setTimeout(function () { el.remove(); }, 260); }
   el.onclick = close;
-  function draw() { box.innerHTML = lines.slice(0, n).join('\n') + '<i class="cur"></i>'; }
-  draw();
-  var iv = setInterval(function () { n++; if (n <= lines.length) draw(); else if (n > lines.length + 3) close(); }, 600);
+  function draw(t, big) { box.innerHTML = esc(old + t) + (big ? '\n<b class="ok">' + big + '</b>' : '<i class="cur"></i>'); }
+  // строки печатаются по букве, в конце надпись собирается из цифр
+  function type() {
+    if (n === lines.length) { k = 0; return decode(); }
+    draw(lines[n].slice(0, ++k));
+    if (k < lines[n].length) { tm = setTimeout(type, lines[n][k - 1] === '…' ? 650 : 55); return; }
+    old += lines[n] + '\n'; n++; k = 0; tm = setTimeout(type, 450);
+  }
+  function decode() {
+    var done = Math.floor(k++ / 3);
+    draw('', word.split('').map(function (c, i) { return i < done || c === ' ' ? c : Math.floor(Math.random() * 10); }).join(''));
+    if (done < word.length) tm = setTimeout(decode, 50);
+    else { box.className = 'yes'; tm = setTimeout(close, 2200); }
+  }
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { old = lines.join('\n') + '\n'; draw('', word); tm = setTimeout(close, 2500); } else type();
 }
 function pinKey(k) {
   if (k === 'del') S.pin = S.pin.slice(0, -1); else if (S.pin.length < 4) S.pin += k;
@@ -866,7 +881,7 @@ function renderControl(period) {
 /* ---------- Главный экран руководителя ---------- */
 function renderHub() {
   var item = function (act, name, note) { return '<button onclick="' + act + '"><div class="grow"><div class="nm" style="font-size:17px">' + name + '</div><div class="mt">' + note + '</div></div>' + ICON.chev + '</button>'; };
-  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="ttl">' + esc(myName()) + '</div><div class="sub" style="margin-top:4px">Региональный менеджер</div></div>' + themeSwitch() + '</div></div>' +
+  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="ttl">SUSHIPAK</div></div>' + themeSwitch() + '</div></div>' +
     '<div class="menu">' + item('openDsc()', 'Скидки', 'заявки от точек, история, статистика') + item("go('home')", 'Кандидаты', 'заявки, собеседования, найм') +
     item("go({v:'ops'})", 'Отчёты', 'опоздания, заказы, задачи, жалобы') + '</div>');
 }
