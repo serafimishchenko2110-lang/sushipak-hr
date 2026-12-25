@@ -378,6 +378,7 @@ function render() {
   var v = cur();
   var html = typeof v === 'string' ? v : v.v;
   if (html === 'hub') return renderHub();
+  if (html === 'dsc') return renderDsc(v.tab || 'open');
   if (html === 'ops') return renderOps(v.tab || 'today');
   if (html === 'opscity') return renderOpsCity(v.code);
   if (html === 'home') return renderHome();
@@ -397,7 +398,7 @@ function renderPin(err) {
   keys += '<div></div><button class="key" onclick="pinKey(\'0\')">0</button><button class="key ghost" aria-label="Стереть" onclick="pinKey(\'del\')">⌫</button>';
   $('app').innerHTML = '<div class="pin"><div class="logo">' + ICON.user + '</div>' +
     '<div style="margin-top:20px;font-size:22px;font-weight:800;letter-spacing:.5px">SUSHIPAK</div>' +
-    '<div class="sub" style="margin-top:6px">Кандидаты · OPS</div>' +
+    '<div class="sub" style="margin-top:6px">Скидки · Кандидаты · OPS</div>' +
     ((BOOT.token || BOOT.initData) ? '<div style="margin-top:clamp(16px,5vh,48px);font-size:15px;font-weight:600">Введите PIN-код</div><div class="dots">' + dots + '</div>' +
       '<div class="err">' + esc(err || '') + '</div><div class="keys">' + keys + '</div>'
       : '<div style="margin-top:48px;text-align:center;line-height:1.6;font-size:15px">Откройте приложение через бота<br><b>@sushipak_hr_bot</b> → кнопка внизу слева.</div>') +
@@ -767,6 +768,7 @@ function renderControl(period) {
 function renderHub() {
   shell('<div class="hdr"><div class="hrow" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="sub">' + esc(greet()) + (S.me && S.me.name ? ', ' + esc(S.me.name.split(' ')[0]) : '') + '</div><div class="ttl">SUSHIPAK</div></div>' + themeSwitch() + '</div></div>' +
     '<div class="wrap" style="gap:12px;margin-top:6px">' +
+    '<button class="tile" onclick="openDsc()"><div class="ic">%</div><div class="grow"><div class="nm" style="font-size:17px">Скидки</div><div class="mt">заявки · купоны · статистика</div></div>' + ICON.chev + '</button>' +
     '<button class="tile" onclick="go(\'home\')"><div class="ic dark">' + ICON.user.replace('width="36" height="36"', 'width="28" height="28"') + '</div><div class="grow"><div class="nm" style="font-size:17px">Кандидаты</div><div class="mt">заявки · собеседования · найм</div></div>' + ICON.chev + '</button>' +
     '<button class="tile" onclick="go({v:\'ops\'})"><div class="ic dark">' + ICON.chart.replace('width="20" height="20"', 'width="26" height="26"') + '</div><div class="grow"><div class="nm" style="font-size:17px">Панель OPS</div><div class="mt">опоздания · Битрикс · жалобы</div></div>' + ICON.chev + '</button>' +
     '</div>');
@@ -974,6 +976,73 @@ function renderOpsCity(k) {
 }
 
 function backBtn() { return '<button class="back" aria-label="Назад" onclick="back()">' + ICON.back + '</button>'; }
+
+/* ---------- СКИДКИ (руководитель) ---------- */
+var DS = { d: null, city: '' };
+function dscCall(req, done) {
+  call(req, function (d) { DS.d = d; if (d.note) toast(d.note, true); else if (done) toast(done); closeSheet(); render(); },
+    function (e) { toast(e === 'Неизвестное действие' ? 'Скидки ещё не включены: обновите код бота и развёртывание' : e, true); });
+}
+function openDsc() { S.view.push({ v: 'dsc', tab: 'open' }); DS.d = null; render(); window.scrollTo(0, 0); dscCall({ action: 'dscList' }); }
+function dscTab(t) { cur().tab = t; render(); }
+function dscSet(id, what, city) {
+  if (what === 'x' && !confirm('Отказать в скидке по этому заказу?')) return;
+  dscCall({ action: 'dscSet', id: id, what: what, city: city || '' }, what === 'd' ? 'Скидка отмечена' : what === 'x' ? 'Отказ записан' : '');
+}
+function dscCopy(code) {
+  try { navigator.clipboard.writeText(code).then(function () { toast('Купон скопирован: ' + code); }, function () { prompt('Купон:', code); }); } catch (e) { prompt('Купон:', code); }
+}
+function dscOpen(url) { if (TG && TG.openLink) TG.openLink(url); else window.open(url, '_blank'); }
+function dscCities(fn, on) {
+  return '<div class="pick c4">' + DS.d.coupons.map(function (c) { return '<button class="opt' + (on === c.code ? ' on' : '') + '" onclick="' + fn(c.code) + '">' + esc(c.code) + '</button>'; }).join('') + '</div>';
+}
+function dscPickCity(id) { sheet('<h3>Какой город?</h3>' + dscCities(function (c) { return "dscSet('" + id + "','c','" + c + "')"; }) + '<button class="btn" onclick="closeSheet()">Отмена</button>'); }
+function dscAdd() {
+  if (!DS.d) return;
+  DS.city = '';
+  sheet('<h3>Новая скидка</h3><label>Номер заказа или ссылка из админки<input id="dsNum" autocomplete="off" autocapitalize="characters" placeholder="97I043"></label>' +
+    '<div class="lbl">Город</div><div id="dsCity"></div><button class="btn primary" onclick="dscSave()">Показать купон</button><button class="btn" onclick="closeSheet()">Отмена</button>');
+  dscDrawCity();
+}
+function dscDrawCity() { $('dsCity').innerHTML = dscCities(function (c) { return "DS.city='" + c + "';dscDrawCity()"; }, DS.city); }
+function dscSave() {
+  var t = $('dsNum').value.trim();
+  if (!t) return toast('Впишите номер заказа', true);
+  if (!DS.city) return toast('Выберите город', true);
+  cur().tab = 'open';
+  dscCall({ action: 'dscAdd', text: t, city: DS.city });
+}
+function dscItem(r) {
+  var c = DS.d.coupons.filter(function (x) { return x.code === r.city; })[0], num = (/^\d+$/.test(r.order) ? '' : '#') + r.order;
+  var top = '<div class="hrow" style="justify-content:space-between"><div class="hrow"><div class="code">' + esc(r.city || '?') + '</div><div class="grow"><div class="nm" style="font-size:17px">' + esc(num) + '</div><div class="mt">' +
+    dstr(r.at) + ' · ' + esc(r.from || r.who) + '</div></div></div>' + (r.st === 'done' ? '<span class="tag green">поставлена</span>' : r.st === 'no' ? '<span class="tag red">отказ</span>' : '') + '</div>';
+  var open = '<button class="btn" onclick="dscOpen(' + esc(JSON.stringify(r.url)) + ')">Открыть заказ</button>';
+  if (r.st === 'done' || r.st === 'no') return '<div class="card">' + top + open + '</div>';
+  if (r.st === 'city') return '<div class="card">' + top + '<button class="btn primary" onclick="dscPickCity(\'' + r.id + '\')">Выбрать город</button><div class="grid2">' + open + '<button class="btn danger" onclick="dscSet(\'' + r.id + '\',\'x\')">Отказ</button></div></div>';
+  return '<div class="card">' + top + '<div class="grid2">' +
+    (c && c.coupon ? '<button class="btn" onclick="dscCopy(\'' + esc(c.coupon).replace(/&#39;/g, '') + '\')">Купон <b>' + esc(c.coupon) + '</b></button>' : '<div class="tag red" style="align-self:center">нет купона в таблице</div>') + open + '</div>' +
+    '<div class="grid2"><button class="btn green" onclick="dscSet(\'' + r.id + '\',\'d\')">Готово</button><button class="btn danger" onclick="dscSet(\'' + r.id + '\',\'x\')">Отказ</button></div>' +
+    '<button class="link" style="border:none;background:none;padding:4px" onclick="dscPickCity(\'' + r.id + '\')">Не тот город</button></div>';
+}
+function dscStat() {
+  var day = new Date(); day.setHours(0, 0, 0, 0);
+  var done = DS.d.rows.filter(function (r) { return r.st === 'done'; }), from = function (n) { return done.filter(function (r) { return r.at >= day.getTime() - n * 86400000; }); };
+  var by = {}, month = from(29); month.forEach(function (r) { by[r.city] = (by[r.city] || 0) + 1; });
+  var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }), max = keys.length ? by[keys[0]] : 1;
+  return '<div class="stats" style="margin:0"><div class="stat"><b>' + from(0).length + '</b><span>сегодня</span></div><div class="stat"><b>' + from(6).length + '</b><span>за 7 дней</span></div><div class="stat"><b>' + month.length + '</b><span>за 30 дней</span></div></div>' +
+    (keys.length ? '<div class="lbl">По городам за 30 дней</div><div class="card">' + keys.map(function (k) {
+      return '<div class="hrow"><div style="width:52px;font-weight:700;font-size:14px">' + esc(k) + '</div><div class="bar" style="flex:1"><i style="width:' + Math.round(by[k] / max * 100) + '%"></i></div><div style="width:32px;text-align:right;font-weight:700">' + by[k] + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">Поставленных скидок пока нет.</div>');
+}
+function renderDsc(tab) {
+  var rows = (DS.d && DS.d.rows) || [], isOpen = function (r) { return r.st === 'open' || r.st === 'city'; }, n = rows.filter(isOpen).length;
+  var list = rows.filter(function (r) { return tab === 'open' ? isOpen(r) : !isOpen(r); });
+  var body = !DS.d ? '<div class="empty">Загружаю…</div>' : tab === 'stat' ? dscStat() : list.map(dscItem).join('') ||
+    '<div class="empty">' + (tab === 'open' ? 'Открытых заявок нет.<br>Перешлите боту сообщение из группы или нажмите «Добавить».' : 'За 30 дней ничего нет.') + '</div>';
+  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + backBtn() + '<div class="ttl">Скидки</div></div><button class="chip" onclick="dscCall({action:\'dscList\'})">Обновить</button></div>' +
+    '<div class="chips">' + [['open', 'Открытые' + (n ? ' · ' + n : '')], ['done', 'История'], ['stat', 'Статистика']].map(function (x) { return '<button class="chip' + (tab === x[0] ? ' on' : '') + '" onclick="dscTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="wrap">' + body + '</div>' + (DS.d && tab !== 'stat' ? '<button class="fab" onclick="dscAdd()">' + ICON.plus + 'Добавить</button>' : ''));
+}
 
 /* ---------- старт ---------- */
 (function start() {
