@@ -498,7 +498,7 @@ function rain(on) {
 }
 // В таблице руководитель записан как «SUSHIPAK OPR I Serafym»: имя стоит последним
 function myName() { var w = String((S.me && S.me.name) || '').trim().split(/\s+/); return /^sushipak$/i.test(w[0]) ? w[w.length - 1] : w[0]; }
-/* Голос входа: свои записи в папке voice (синтез Supertonic 3, лицензия MIT).
+/* Голос входа: записи в папке voice (файл руководителя, Fish Audio).
    Телефон разрешает звук только после нажатия, поэтому включаем его на кнопках PIN. */
 var SND = { c: null, v: null, b: {}, now: null, hum: null };
 function sndGet() { try { return localStorage.getItem('snd') || SND.v; } catch (e) { return SND.v; } }
@@ -516,7 +516,7 @@ function sndLoad() {
   ['1', '2', '3', 'ok', 'no'].forEach(function (k) {
     if (SND.b[k]) return;
     SND.b[k] = 'wait';
-    fetch('voice/' + k + '.mp3?v=3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    fetch('voice/' + k + '.mp3?v=4').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
       .then(function (d) { SND.c.decodeAudioData(d, function (x) { SND.b[k] = x; }, function () { SND.b[k] = null; }); }).catch(function () { SND.b[k] = null; });
   });
 }
