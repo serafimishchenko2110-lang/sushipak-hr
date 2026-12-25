@@ -252,7 +252,7 @@ button.o-card{cursor:pointer}button.o-card:hover,.o-row:hover{border-color:var(-
 var API_URL = 'https://script.google.com/macros/s/AKfycbzUdVPum-FGJJZk3jDuyPOsrHt_1bGPA2dohdcLeYXbKWfOFq6mH7wOgienm5zedv90/exec';
 var TG = (window.Telegram && window.Telegram.WebApp) || null;
 var QS = new URLSearchParams(location.search);
-var BOOT = { demo: QS.get('demo') === '1', token: (QS.get('u') && QS.get('s')) ? QS.get('u') + '.' + QS.get('s') : '', initData: (TG && TG.initData) || '' };
+var BOOT = { token: (QS.get('u') && QS.get('s')) ? QS.get('u') + '.' + QS.get('s') : '', initData: (TG && TG.initData) || '' };
 var S = { sid: null, me: null, country: 'PL', data: null, view: ['home'], tab: 'new', pin: '' };
 var ST = { NEW: 'Не обработан', CALLBACK: 'Набрать позже', INTERVIEW: 'Назначено собеседование в локале', HIRED: 'Принят на работу', NOSHOW: 'Не пришел на собеседование' };
 var ROLES = ['Курьер', 'Суши-мастер', 'Администратор', 'Помощник на кухне / Стажер', 'Упаковщик', 'Управляющий'];
@@ -343,7 +343,7 @@ function call(req, ok, fail) {
       busy(false);
       if (r && r.ok) return ok(r.data);
       var e = (r && r.error) || 'Ошибка';
-      if (e === 'AUTH') { if (S.me && S.me.role === 'управляющий') { autoLogin(); return; } S.sid = null; S.pin = ''; renderPin('Сессия истекла — введите PIN ещё раз'); return; }
+      if (e === 'AUTH') { S.sid = null; S.pin = ''; renderPin('Сессия истекла — введите PIN ещё раз'); return; }
       if (fail) fail(e); else toast(e, true);
     })
     .catch(function (e) { busy(false); var m = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'; if (fail) fail(m); else toast(m, true); });
@@ -380,8 +380,6 @@ function render() {
   if (html === 'hub') return renderHub();
   if (html === 'ops') return renderOps(v.tab || 'today');
   if (html === 'opscity') return renderOpsCity(v.code);
-  if (html === 'fhome') return renderFHome();
-  if (html === 'fcity') return renderFCity(v.code);
   if (html === 'home') return renderHome();
   if (html === 'roles') return renderRoles(v.city);
   if (html === 'list') return renderList(v);
@@ -389,7 +387,7 @@ function render() {
   if (html === 'control') return renderControl(v.period || 'day');
   if (html === 'help') return renderHelp();
 }
-function shell(inner) { $('app').innerHTML = (S.sid === 'DEMO' ? '<div class="demo">ДЕМО-РЕЖИМ · данные для примера, ничего не сохраняется</div>' : '') + inner; }
+function shell(inner) { $('app').innerHTML = inner; }
 
 /* ---------- PIN ---------- */
 function renderPin(err) {
@@ -399,7 +397,7 @@ function renderPin(err) {
   keys += '<div></div><button class="key" onclick="pinKey(\'0\')">0</button><button class="key ghost" aria-label="Стереть" onclick="pinKey(\'del\')">⌫</button>';
   $('app').innerHTML = '<div class="pin"><div class="logo">' + ICON.user + '</div>' +
     '<div style="margin-top:20px;font-size:22px;font-weight:800;letter-spacing:.5px">SUSHIPAK</div>' +
-    '<div class="sub" style="margin-top:6px">Кандидаты · Фактуры · OPS</div>' +
+    '<div class="sub" style="margin-top:6px">Кандидаты · OPS</div>' +
     ((BOOT.token || BOOT.initData) ? '<div style="margin-top:clamp(16px,5vh,48px);font-size:15px;font-weight:600">Введите PIN-код</div><div class="dots">' + dots + '</div>' +
       '<div class="err">' + esc(err || '') + '</div><div class="keys">' + keys + '</div>'
       : '<div style="margin-top:48px;text-align:center;line-height:1.6;font-size:15px">Откройте приложение через бота<br><b>@sushipak_hr_bot</b> → кнопка внизу слева.</div>') +
@@ -580,9 +578,6 @@ function copyPhone() {
 function act(req, done, localPatch) {
   var c = curCand();
   req.id = c.id; req.phone = c.phone;
-  if (S.sid === 'DEMO') {
-    var nc = Object.assign({}, c, localPatch || {}); replaceCand(c.id, nc); closeSheet(); toast('Демо: сохранено (по-настоящему ничего не записано)'); render(); return;
-  }
   call(req, function (nc) {
     replaceCand(c.id, nc); cur().id = nc.id; closeSheet();
     if (nc.warn) toast('Сохранено, но ' + nc.warn, true); else toast(done);
@@ -703,7 +698,6 @@ function saveAdd() {
 function saveNewWithInterview(req, when, note) {
   var btn = $('ivSave'); if (btn) { btn.disabled = true; btn.textContent = 'Сохраняю…'; }
   function opened(nc) { list().unshift(nc); closeSheet(); go({ v: 'card', id: nc.id }); }
-  if (S.sid === 'DEMO') { opened({ id: 'demo' + Date.now(), city: req.city, cityName: req.city, code: CITY_CODE[req.city] || '', role: req.role, name: req.name, phone: req.phone, status: ST.INTERVIEW, interview: when.getTime(), source: req.source, created: Date.now() }); return toast('Демо: сохранено (по-настоящему ничего не записано)'); }
   call(req, function (nc) {
     call({ action: 'interview', id: nc.id, phone: nc.phone, when: localIso(when), note: note }, function (nc2) {
       opened(nc2);
@@ -774,7 +768,6 @@ function renderHub() {
   shell('<div class="hdr"><div class="hrow" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="sub">' + esc(greet()) + (S.me && S.me.name ? ', ' + esc(S.me.name.split(' ')[0]) : '') + '</div><div class="ttl">SUSHIPAK</div></div>' + themeSwitch() + '</div></div>' +
     '<div class="wrap" style="gap:12px;margin-top:6px">' +
     '<button class="tile" onclick="go(\'home\')"><div class="ic dark">' + ICON.user.replace('width="36" height="36"', 'width="28" height="28"') + '</div><div class="grow"><div class="nm" style="font-size:17px">Кандидаты</div><div class="mt">заявки · собеседования · найм</div></div>' + ICON.chev + '</button>' +
-    '<button class="tile" onclick="go({v:\'fhome\'})"><div class="ic">🧾</div><div class="grow"><div class="nm" style="font-size:17px">Фактуры</div><div class="mt">недостающие фактуры по точкам</div></div>' + ICON.chev + '</button>' +
     '<button class="tile" onclick="go({v:\'ops\'})"><div class="ic dark">' + ICON.chart.replace('width="20" height="20"', 'width="26" height="26"') + '</div><div class="grow"><div class="nm" style="font-size:17px">Панель OPS</div><div class="mt">опоздания · Битрикс · жалобы</div></div>' + ICON.chev + '</button>' +
     '</div>');
 }
@@ -822,7 +815,6 @@ var OPS = {
   // [название, кто, срок, подробно, статус over|wait|ok] — пример, позже из Битрикса
   tasks: [
     ['Поднятие оценки Pyszne — KRK', 'УПР Oksana Unich', 'срок 05.12', 'Последний ответ УПР 3 дня назад. Оценка 4,3, цель 4,5.', 'over'],
-    ['Faktury — недостающие в Saldeo', 'LDZ, OPR, SUP2, KTW, NIK, WAW2', 'срок 08.12', 'По сводке «Фактуры 11/2026» не все точки сдали.', 'wait'],
     ['Поднятие оценки Pyszne — KTW', 'УПР Oleg Pyvovar', 'срок 10.12', 'Ты написал вчера в 18:40, ответа пока нет.', 'wait'],
     ['Закрытие месяца — Хребтов (ZAB)', 'расчёт не сходится', 'срок 09.12', '262,9 ч, бонусы 400 zł, авансы 1 756 zł — ждём сверку бухгалтерии.', 'wait'],
     ['Возвраты UBER/GLOVO', 'неделя 30.11–06.12', 'срок 08.12', 'Скрипт перенёс суммы в ТАБЛИЦУ ОПР.', 'ok']
@@ -874,7 +866,6 @@ function opsApply(d) {
 }
 function opsLoadLive(cb) {
   OPSS.loaded = true;
-  if (S.sid === 'DEMO') return cb();
   call({ action: 'ops' }, function (d) { opsApply(d); cb(); }, function () { cb(); });
 }
 function opsCol(v) { return v > 30 ? '#C8102E' : v > 10 ? '#B26A00' : '#2E7D32'; }
@@ -982,161 +973,15 @@ function renderOpsCity(k) {
   opsShell(top + kpi + cause + cour + '<a class="o-btn" href="https://t.me/sushipak_' + esc(k) + '" target="_blank" rel="noopener">Написать @sushipak_' + esc(k) + '</a>');
 }
 
-/* ---------- ФАКТУРЫ: сводка (руководитель) ---------- */
-var FK = {};
 function backBtn() { return '<button class="back" aria-label="Назад" onclick="back()">' + ICON.back + '</button>'; }
-function renderFHome() {
-  call({ action: 'fHome' }, function (d) {
-    FK.home = d;
-    var pct = d.total ? Math.round(d.done / d.total * 100) : 0;
-    var pend = d.pending.map(function (p) {
-      return '<div class="card" style="background:var(--abg);border-color:var(--abd)"><b style="font-size:15px">📥 Новая загрузка: ' + p.count + ' транзакций</b>' +
-        '<div class="note" style="padding:0">Распознаны и ждут рассылки' + (d.test ? '. Тестовый режим — всё придёт только вам.' : ' управляющим.') + '</div>' +
-        '<div class="grid2"><button class="btn primary" onclick="fApprove(\'' + p.batch + '\')">📤 Разослать</button><button class="btn danger" onclick="fCancel(\'' + p.batch + '\')">Отмена</button></div></div>';
-    }).join('');
-    var rows = d.cities.map(function (c) {
-      var left = c.all - c.done;
-      var badge = c.problem ? (c.code === 'XXX' ? '❓' : '📵') : esc(c.code);
-      var sub = (c.who ? c.who + ' · ' : '') + c.done + ' из ' + c.all + (c.warn ? ' · ⚠️ ' + c.warn : '') + (!c.problem && !c.connected && !d.test ? ' · не нажал /start' : '');
-      return '<button class="row" onclick="go({v:\'fcity\',code:' + esc(JSON.stringify(c.code)) + '})"><div class="code"' + (c.problem ? ' style="background:var(--abg);font-size:18px"' : '') + '>' + badge + '</div>' +
-        '<div class="grow"><div class="nm">' + esc(c.name) + '</div><div class="mt">' + esc(sub) + '</div></div>' +
-        (left ? '<div class="badge">' + left + '</div>' : '<span class="tag green">✓</span>') + ICON.chev + '</button>';
-    }).join('');
-    shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + backBtn() + '<div><div class="sub">Срок: ' + esc(d.deadline || '—') + '</div><div class="ttl">Фактуры ' + esc(d.month) + '</div></div></div>' +
-      '<button class="iconbtn dark" aria-label="Обновить" onclick="render()">' + ICON.refresh + '</button></div>' +
-      '<div class="stats"><div class="stat"><b>' + d.done + '/' + d.total + '</b><span>получено</span></div><div class="stat"><b style="color:var(--r)">' + (d.total - d.done) + '</b><span>осталось</span></div>' +
-      '<div class="stat"><b style="color:var(--a)">' + d.warn + '</b><span>⚠️ проверить сумму</span></div></div>' +
-      '<div class="bar" style="margin-top:12px;background:var(--sf2)"><i style="width:' + pct + '%;background:var(--g)"></i></div></div>' +
-      '<div class="wrap">' +
-      (d.test ? '<div class="card" style="background:var(--bbg);border-color:var(--bbd);font-size:13px">🧪 <b>Тестовый режим:</b> всё, что должно уйти управляющим, приходит только вам. <a href="#" class="link" onclick="fToggleTest();return false">Выключить</a></div>' : '') +
-      (d.ocr ? '<div class="card" style="font-size:14px">🔎 Распознаётся: <b>' + d.ocr + '</b> — обновите экран через пару минут</div>' : '') + pend +
-      '<div class="grid2"><button class="btn" onclick="fPickZip()">📥 Загрузить архив</button><button class="btn" onclick="fRemindAll()">⏰ Напомнить всем</button></div>' +
-      (rows ? '<div class="lbl">По точкам</div>' + rows : '<div class="empty">Пока ничего нет.<br>Загрузите архив .zip из задачи «Faktury» в Битриксе.</div>') +
-      '<div class="note" style="text-align:center;margin-top:6px"><a class="link" href="' + esc(d.folder) + '" target="_blank">📁 Папка с фактурами</a>' + (d.test ? '' : ' · <a href="#" class="link" onclick="fToggleTest();return false">Включить тест</a>') + '</div></div>');
-  });
-}
-
-/* ---------- ФАКТУРЫ: точка / «Мои фактуры» ---------- */
-function renderFCity(code) {
-  call({ action: 'fCity', code: code }, function (d) {
-    FK.city = d;
-    var root = S.view.length === 1;
-    var open = d.rows.filter(function (r) { return r.status !== 'получена'; }).length;
-    var items = d.rows.map(function (r) {
-      var done = r.status === 'получена', warn = r.check.indexOf('⚠️') === 0;
-      var tag = done ? (warn ? '<span class="tag amber">⚠️ проверить сумму</span>' : '<span class="tag green">✅ получена</span>') : '<span class="tag red">ждём фактуру</span>';
-      return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">' + esc(r.date.slice(0, 5)) + ' · ' + esc(r.amount) + ' zł</b>' + tag + '</div>' +
-        '<div class="mt" style="margin-top:-4px">' + esc([r.shop, r.city].filter(Boolean).join(', ') || '—') + (d.code === 'NUM' ? ' · 📵 ' + esc(r.phone) : '') + '</div>' +
-        '<div class="shot" id="shot' + r.row + '"></div>' +
-        '<div class="grid2"><button class="btn' + (done ? '' : ' primary') + '" style="font-size:14px" onclick="fPick(' + r.row + ')">' + (done ? '🔁 Заменить' : '📎 Загрузить фактуру') + '</button>' +
-        '<button class="btn" style="font-size:14px" onclick="fShot(' + r.row + ')">🧾 Транзакция</button></div>' +
-        (r.file ? '<a class="link" href="' + esc(r.file) + '" target="_blank">Открыть присланную фактуру →</a>' : '') + '</div>';
-    }).join('');
-    var title = root ? 'Мои фактуры' : (d.problem ? d.name : d.code + ' · ' + d.name);
-    var sub = root ? (d.name + (d.month ? ' · ' + d.month : '')) : (d.who ? d.who + (d.tg ? ' · @' + d.tg : '') : 'Фактуры ' + d.month);
-    shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + (root ? '' : backBtn()) + '<div><div class="sub">' + esc(sub) + '</div><div class="ttl">' + esc(title) + '</div></div></div>' +
-      '<button class="iconbtn dark" aria-label="Обновить" onclick="render()">' + ICON.refresh + '</button></div>' +
-      '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b style="color:' + (open ? 'var(--r)' : 'var(--g)') + '">' + open + '</b><span>осталось прислать</span></div>' +
-      '<div class="stat"><b>' + esc(d.deadline || '—') + '</b><span>срок</span></div></div></div>' +
-      '<div class="wrap">' +
-      (root && open ? '<div class="note">Нажмите «Загрузить фактуру» под нужной покупкой и выберите скан — PDF или фото. «Транзакция» покажет выписку из банка.</div>' : '') +
-      (d.boss && !d.problem && open ? '<button class="btn" onclick="fRemindCode(\'' + d.code + '\')">⏰ Напомнить' + (d.tg ? ' @' + esc(d.tg) : '') + '</button>' : '') +
-      (d.code === 'NUM' && d.boss ? '<div class="note">Чтобы отправить эти покупки нужному человеку: впишите номер в лист «Фактуры — получатели» и напишите боту /faktury_resort</div>' : '') +
-      (items || '<div class="empty">Все фактуры получены 👌<br>Спасибо!</div>') + '</div>');
-  });
-}
-
-/* ---------- ФАКТУРЫ: действия ---------- */
-function pickFile(accept, cb) {
-  var i = document.createElement('input');
-  i.type = 'file'; i.accept = accept; i.style.display = 'none';
-  document.body.appendChild(i);
-  i.onchange = function () {
-    var f = i.files && i.files[0]; i.remove();
-    if (!f) return;
-    if (f.size > 20 * 1024 * 1024) return toast('Файл больше 20 МБ', true);
-    var rd = new FileReader();
-    rd.onload = function () { cb(f, String(rd.result).split(',')[1]); };
-    rd.readAsDataURL(f);
-  };
-  i.click();
-}
-function fPick(row) {
-  pickFile('application/pdf,image/*', function (f, b64) {
-    call({ action: 'fUpload', row: row, name: f.name, mime: f.type, data: b64 }, function (r) {
-      if (r.check.indexOf('⚠️') === 0) toast('Сохранено, но сумма на фактуре не найдена — проверьте, та ли это фактура', true);
-      else toast(r.wasDone ? '🔁 Фактура заменена' : '✅ Фактура сохранена');
-      render();
-    });
-  });
-}
-function fShot(row) {
-  var el = $('shot' + row);
-  if (el.innerHTML) { el.innerHTML = ''; return; }
-  var r = ((FK.city && FK.city.rows) || []).filter(function (x) { return x.row === row; })[0] || {};
-  var facts = [['Дата', r.date], ['Сумма', r.amount ? r.amount + ' zł' : ''], ['Магазин', r.shop], ['Город', r.city], ['Телефон', r.phone], ['Операция', r.op]]
-    .filter(function (f) { return f[1] && f[1] !== '—'; });
-  el.innerHTML = '<div class="txfacts">' + facts.map(function (f) { return '<div class="fact"><div class="k">' + esc(f[0]) + '</div><div class="v">' + esc(f[1]) + '</div></div>'; }).join('') + '</div>' +
-    '<button class="btn" style="height:44px;font-size:14px;margin-top:8px" onclick="fZoom(' + row + ')">🔍 Открыть выписку крупно</button>';
-}
-function fZoom(row) {
-  call({ action: 'fShot', row: row }, function (src) {
-    var z = document.createElement('div'); z.className = 'zoom'; z.id = 'zoom';
-    z.innerHTML = '<img src="' + src + '" alt="Выписка"><button class="x" onclick="var z=$(\'zoom\');if(z)z.remove()">✕</button><div class="hint">Листайте вправо ↔</div>';
-    document.body.appendChild(z);
-  });
-}
-function fPickZip() {
-  pickFile('.zip,application/zip,application/x-zip-compressed', function (f, b64) {
-    call({ action: 'fImport', name: f.name, data: b64 }, function (r) {
-      toast(r.count ? 'Архив принят: ' + r.count + ' транзакций. Распознавание — несколько минут' : 'В архиве нет картинок', !r.count);
-      render();
-    });
-  });
-}
-function fApprove(batch) {
-  if (!confirm(FK.home && FK.home.test ? 'Тестовый режим: всё придёт только вам. Разослать?' : 'Разослать транзакции управляющим?')) return;
-  call({ action: 'fApprove', batch: batch }, function (r) {
-    toast(r.already ? 'Уже разослано' : 'Разослано: ' + r.sent + (r.notConnected && r.notConnected.length ? '. Не нажали /start: ' + r.notConnected.length : ''));
-    render();
-  });
-}
-function fCancel(batch) {
-  if (!confirm('Отменить эту загрузку? Транзакции не будут разосланы.')) return;
-  call({ action: 'fCancel', batch: batch }, function () { toast('Загрузка отменена'); render(); });
-}
-function fRemindAll() {
-  if (!confirm('Отправить напоминание всем, кто не прислал фактуры?')) return;
-  call({ action: 'fRemind' }, function (r) { toast('Напоминания: ' + r.chats + ' чел., транзакций: ' + r.rows); });
-}
-function fRemindCode(code) { call({ action: 'fRemind', code: code }, function (r) { toast(r.chats ? 'Напоминание отправлено' : 'Некому напомнить: человек ещё не нажал /start', !r.chats); }); }
-function fToggleTest() {
-  var on = !(FK.home && FK.home.test);
-  if (!on && !confirm('Выключить тестовый режим? Рассылки начнут уходить управляющим.')) return;
-  call({ action: 'fTest', on: on }, function (r) { toast(r.test ? '🧪 Тестовый режим включён' : '🚀 Тестовый режим выключен'); render(); });
-}
-
-function autoLogin() {
-  busy(true);
-  fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'fAuto', token: BOOT.token, initData: BOOT.initData }), redirect: 'follow' })
-    .then(function (r) { return r.json(); })
-    .then(function (r) {
-      busy(false);
-      if (r && r.ok) { S.sid = r.data.sid; S.me = r.data; S.view = [{ v: 'fcity', code: r.data.codes[0] }]; render(); }
-      else { S.me = null; renderPin(); }
-    })
-    .catch(function () { busy(false); renderPin(); });
-}
 
 /* ---------- старт ---------- */
 (function start() {
   if (TG) {
     try { TG.ready(); TG.expand(); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}
   }
-  if (BOOT.demo) { call({ action: 'demoLogin' }, function (d) { S.sid = d.sid; S.me = d; load(render); }); return; }
-  // PIN спрашиваем при каждом открытии (управляющие входят в «Фактуры» без PIN)
+  // PIN спрашиваем при каждом открытии
   try { localStorage.removeItem('hr_sid'); localStorage.removeItem('hr_me'); } catch (e) {}
-  if (BOOT.token || BOOT.initData) { autoLogin(); return; }
   renderPin();
 })();
 </script>
