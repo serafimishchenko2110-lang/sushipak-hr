@@ -251,6 +251,8 @@ button.o-card{cursor:pointer}button.o-card:hover,.o-row:hover{border-color:var(-
 .app:has(.pin),.pin{background:transparent}
 html:has(.pin),body:has(.pin){background:#040705}
 body:has(.intro:not(.off)) .pin{visibility:hidden}
+body:has(.pin) .busy{background:none}
+body:has(.pin) .spin{display:none}
 .pin{position:relative;z-index:1;color:#D6FFE4;font-family:var(--mono);letter-spacing:0}
 .pin-box{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;padding:26px 20px 20px;border:1px solid #1D3A29;border-radius:10px;background:rgba(4,9,6,.84)}
 .pin h1{margin:0;font-size:27px;font-weight:700;letter-spacing:.14em;color:#4DFF95}
@@ -387,7 +389,7 @@ function telHref(p) {
   return 'tel:' + s;
 }
 
-function busy(on) { var b = $('busy'); if (on && !b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; b.innerHTML = '<div class="spin"></div>'; document.body.appendChild(b); } if (!on && b) b.remove(); }
+function busy(on) { var b = $('busy'), ask = document.querySelector('.pin .ask span'); if (ask) ask.textContent = on ? 'проверяю код…' : 'введите код доступа'; if (on && !b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; b.innerHTML = '<div class="spin"></div>'; document.body.appendChild(b); } if (!on && b) b.remove(); }
 function toast(msg, warn) { var t = document.createElement('div'); t.className = 'toast' + (warn ? ' warn' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, warn ? 6000 : 2600); }
 
 function call(req, ok, fail) {
@@ -455,7 +457,7 @@ function renderPin(err) {
   keys += '<div></div><button class="key" onclick="pinKey(\'0\')">0</button><button class="key ghost" aria-label="Стереть" onclick="pinKey(\'del\')">⌫</button>';
   rain(true);
   $('app').innerHTML = '<div class="pin"><div class="pin-box"><h1>SUSHIPAK</h1>' +
-    ((BOOT.token || BOOT.initData) ? '<div class="ask">введите код доступа<i class="cur"></i></div><div class="dots">' + dots + '</div>' +
+    ((BOOT.token || BOOT.initData) ? '<div class="ask"><span>введите код доступа</span><i class="cur"></i></div><div class="dots">' + dots + '</div>' +
       '<div class="err" role="alert">' + esc(err || '') + '</div><div class="keys">' + keys + '</div>'
       : '<div class="ask" style="text-align:center;line-height:1.6">Откройте приложение через бота<br><b>@sushipak_hr_bot</b> → кнопка внизу слева.</div>') +
     '</div></div>';
