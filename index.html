@@ -283,6 +283,8 @@ html[data-boss] :is(.ttl,.o-h1){font-family:var(--mono);letter-spacing:-.03em}
 .menu button:last-child{border-bottom:none}
 .menu button:active,.menu button:hover{background:var(--sf2)}
 .menu svg{flex:none;color:var(--mt)}
+.snd{min-height:44px;margin:4px 16px;padding:0 4px;border:none;background:none;color:var(--mt);font-size:13.5px;font-weight:600}
+@media (min-width:900px){.snd{margin:4px 32px}}
 /* скидки */
 .dl{margin:12px 16px;border:1px solid var(--bd);border-radius:10px;background:var(--sf);overflow:hidden}
 .di{padding:14px;border-bottom:1px solid var(--bd)}
@@ -495,6 +497,28 @@ function rain(on) {
 }
 // В таблице руководитель записан как «SUSHIPAK OPR I Serafym»: имя стоит последним
 function myName() { var w = String((S.me && S.me.name) || '').trim().split(/\s+/); return /^sushipak$/i.test(w[0]) ? w[w.length - 1] : w[0]; }
+/* Звук входа: синтезируется в браузере, файлов нет. Телефон разрешает звук только после нажатия,
+   поэтому включаем его на кнопках PIN. Клавиши звучат там, где уже входил руководитель. */
+var SND = { c: null, v: null };
+function sndGet() { try { return localStorage.getItem('snd') || SND.v; } catch (e) { return SND.v; } }
+function sndSet(v) { SND.v = v; try { localStorage.setItem('snd', v); } catch (e) {} }
+function sndWake() {
+  try {
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!SND.c && A) SND.c = new A();
+    if (SND.c && SND.c.state !== 'running') SND.c.resume();
+  } catch (e) {}
+}
+function beep(f, len, vol, type, at) {
+  if (sndGet() !== 'on' || !SND.c || SND.c.state !== 'running') return;
+  var t = SND.c.currentTime + (at || 0), o = SND.c.createOscillator(), g = SND.c.createGain();
+  o.type = type || 'square'; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g); g.connect(SND.c.destination); o.start(t); o.stop(t + len);
+}
+function sndOk() { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, i === 3 ? .7 : .16, .12, 'triangle', i * .1); }); }
+function sndErr() { beep(170, .16, .07, 'sawtooth'); beep(120, .3, .07, 'sawtooth', .17); }
+function sndToggle() { sndSet(sndGet() === 'on' ? 'off' : 'on'); sndWake(); render(); setTimeout(sndOk, 60); }
 /* Приветствие руководителя после PIN; нажатие пропускает */
 function intro() {
   var el = document.createElement('div'), box = document.createElement('div'), end = 0, tm = 0;
@@ -507,18 +531,20 @@ function intro() {
   function type() {
     if (n === lines.length) { k = 0; return decode(); }
     draw(lines[n].slice(0, ++k));
+    if (lines[n][k - 1] !== ' ') beep(1300 + Math.random() * 500, .025, .025);
     if (k < lines[n].length) { tm = setTimeout(type, lines[n][k - 1] === '…' ? 650 : 55); return; }
-    old += lines[n] + '\n'; n++; k = 0; tm = setTimeout(type, 450);
+    old += lines[n] + '\n'; n++; k = 0; beep(880, .12, .05, 'triangle'); tm = setTimeout(type, 450);
   }
   function decode() {
     var done = Math.floor(k++ / 3);
     draw('', word.split('').map(function (c, i) { return i < done || c === ' ' ? c : Math.floor(Math.random() * 10); }).join(''));
-    if (done < word.length) tm = setTimeout(decode, 50);
-    else { box.className = 'yes'; tm = setTimeout(close, 2200); }
+    if (done < word.length) { beep(300 + k * 28, .04, .03); tm = setTimeout(decode, 50); }
+    else { sndOk(); box.className = 'yes'; tm = setTimeout(close, 2200); }
   }
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { old = lines.join('\n') + '\n'; draw('', word); tm = setTimeout(close, 2500); } else type();
 }
 function pinKey(k) {
+  sndWake(); beep(k === 'del' ? 300 : 620 + Number(k) * 45, .07, .05);
   if (k === 'del') S.pin = S.pin.slice(0, -1); else if (S.pin.length < 4) S.pin += k;
   renderPin();
   if (S.pin.length === 4) {
@@ -526,11 +552,11 @@ function pinKey(k) {
     call({ action: 'login', token: BOOT.token, initData: BOOT.initData, pin: pin, country: S.country }, function (d) {
       S.sid = d.sid; S.me = d; S.pin = '';
       var boss = d.role === 'руководитель';
-      if (boss) S.view = ['hub'];
+      if (boss) { S.view = ['hub']; if (!sndGet()) sndSet('on'); }
       if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('success');
       var next = boss ? intro : render;
       if (d.data) { S.data = d.data; next(); } else load(next);
-    }, function (e) { S.pin = ''; if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('error'); renderPin(e); });
+    }, function (e) { S.pin = ''; sndErr(); if (TG && TG.HapticFeedback) TG.HapticFeedback.notificationOccurred('error'); renderPin(e); });
   }
 }
 
@@ -885,7 +911,8 @@ function renderHub() {
   var item = function (act, name, note) { return '<button onclick="' + act + '"><div class="grow"><div class="nm" style="font-size:17px">' + name + '</div><div class="mt">' + note + '</div></div>' + ICON.chev + '</button>'; };
   shell('<div class="hdr"><div class="hrow" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="ttl">SUSHIPAK</div></div>' + themeSwitch() + '</div></div>' +
     '<div class="menu">' + item('openDsc()', 'Скидки', 'заявки от точек, история, статистика') + item("go('home')", 'Кандидаты', 'заявки, собеседования, найм') +
-    item("go({v:'ops'})", 'Отчёты', 'опоздания, заказы, задачи, жалобы') + '</div>');
+    item("go({v:'ops'})", 'Отчёты', 'опоздания, заказы, задачи, жалобы') + '</div>' +
+    '<button class="snd" aria-pressed="' + (sndGet() === 'on') + '" onclick="sndToggle()">Звук при входе: ' + (sndGet() === 'on' ? 'включён' : 'выключен') + '</button>');
 }
 
 /* ---------- ТЕМА (на всё приложение) ---------- */
