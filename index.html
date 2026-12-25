@@ -310,6 +310,11 @@ span.di-c{display:inline-flex;align-items:center}
 .di-a .go{padding:0 6px;background:var(--ac);border-color:var(--ac);color:var(--act)}
 .di-a .no{color:var(--r)}
 .dnew{margin-left:auto}
+.di-l{min-height:44px;margin:-8px 0;padding:0;border:none;background:none;color:var(--ac);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.tr-w{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:13px;color:var(--mt)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;padding:3px;border:1px solid var(--bd);border-radius:10px;background:var(--sf);max-width:420px}
+.seg2 button{min-height:40px;border:none;border-radius:7px;background:none;color:var(--mt);font-size:14px;font-weight:600}
+.seg2 .on{background:var(--sf2);color:var(--tx)}
 @media (min-width:900px){.menu,.dl{margin:16px 32px;max-width:760px}}
 @media (max-width:350px){.di-a button{padding:0 10px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.cur{animation:none}}
@@ -453,7 +458,7 @@ function render() {
   var v = cur();
   var html = typeof v === 'string' ? v : v.v;
   if (html === 'hub') return renderHub();
-  if (html === 'dsc') return renderDsc(v.tab || 'open');
+  if (html === 'dsc') return v.mod === 'tr' ? renderTr(v.tab || 'open') : renderDsc(v.tab || 'open');
   if (html === 'ops') return renderOps(v.tab || 'today');
   if (html === 'opscity') return renderOpsCity(v.code);
   if (html === 'home') return renderHome();
@@ -999,7 +1004,7 @@ function renderControl(period) {
 function renderHub() {
   var item = function (act, name, note) { return '<button onclick="' + act + '"><div class="grow"><div class="nm" style="font-size:17px">' + name + '</div><div class="mt">' + note + '</div></div>' + ICON.chev + '</button>'; };
   shell('<div class="hdr"><div class="hrow" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><div><div class="ttl">SUSHIPAK</div></div>' + '<div class="hrow">' + themeBtn('iconbtn dark') + '<button class="iconbtn dark" aria-label="Настройки" onclick="openSettings()">' + ICON.gear + '</button></div></div></div>' +
-    '<div class="menu">' + item('openDsc()', 'Скидки', 'заявки от точек, история, статистика') + item("go('home')", 'Кандидаты', 'заявки, собеседования, найм') +
+    '<div class="menu">' + item('openDsc()', 'Скидки и переносы', 'заявки от точек, история, статистика') + item("go('home')", 'Кандидаты', 'заявки, собеседования, найм') +
     item("go({v:'ops'})", 'Отчёты', 'опоздания, заказы, задачи, жалобы') + '</div>');
 }
 
@@ -1287,12 +1292,68 @@ function dscStat() {
       return '<div class="hrow"><div style="width:52px;font-weight:700;font-size:14px">' + esc(k) + '</div><div class="bar" style="flex:1"><i style="width:' + Math.round(by[k] / max * 100) + '%"></i></div><div style="width:32px;text-align:right;font-weight:700">' + by[k] + '</div></div>';
     }).join('') + '</div>' : '<div class="empty">Поставленных скидок пока нет.</div>');
 }
+/* Переключатель «Скидки / Переносы» вверху раздела */
+function dscMod(on) {
+  return '<div class="seg2" role="tablist">' + [['', 'Скидки'], ['tr', 'Переносы']].map(function (x) { return '<button role="tab" aria-selected="' + (on === x[0]) + '" class="' + (on === x[0] ? 'on' : '') + '" onclick="dscSwitch(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+}
+function dscSwitch(m) {
+  var v = cur(); if ((v.mod || '') === m) return;
+  v.mod = m; v.tab = 'open'; render(); window.scrollTo(0, 0);
+  if (m === 'tr') trCall({ action: 'dscTrList' }); else dscCall({ action: 'dscList' });
+}
+/* ---------- ПЕРЕНОСЫ (руководитель) ---------- */
+var TRS = { d: null, city: '', off: false };
+function trCall(req, done) {
+  call(req, function (d) { TRS.d = d; TRS.off = false; if (d.note) toast(d.note, true); else if (done) toast(done); closeSheet(); render(); },
+    function (e) { if (e === 'Неизвестное действие') { TRS.off = true; render(); } else toast(e, true); });
+}
+function trSet(id, what, city) {
+  if (what === 'x' && !confirm('Отказать в переносе этого заказа?')) return;
+  trCall({ action: 'dscTrSet', id: id, what: what, city: city || '' }, what === 'd' ? 'Перенос отмечен' : what === 'x' ? 'Отказ записан' : '');
+}
+function trCities(fn, on) {
+  return '<div class="pick c4">' + TRS.d.cities.map(function (c) { return '<button class="opt' + (on === c ? ' on' : '') + '" onclick="' + fn(c) + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+}
+function trPick(id) { sheet('<h3>На какой город?</h3>' + trCities(function (c) { return "trSet('" + id + "','c','" + c + "')"; }) + '<button class="btn" onclick="closeSheet()">Отмена</button>'); }
+function trAdd() {
+  if (!TRS.d) return;
+  TRS.city = '';
+  sheet('<h3>Новый перенос</h3><label>Номер заказа или ссылка из админки<input id="trNum" autocomplete="off" autocapitalize="characters" placeholder="4E6842"></label>' +
+    '<div class="lbl">На какой город</div><div id="trCity"></div><button class="btn primary" onclick="trSave()">Добавить</button><button class="btn" onclick="closeSheet()">Отмена</button>');
+  trDraw();
+}
+function trDraw() { $('trCity').innerHTML = trCities(function (c) { return "TRS.city='" + c + "';trDraw()"; }, TRS.city); }
+function trSave() {
+  var t = $('trNum').value.trim();
+  if (!t) return toast('Впишите номер заказа', true);
+  if (!TRS.city) return toast('Выберите город', true);
+  cur().tab = 'open';
+  trCall({ action: 'dscTrAdd', text: t, city: TRS.city });
+}
+function trItem(r) {
+  var num = (/^\d+$/.test(r.order) ? '' : '#') + r.order, live = r.st === 'open' || r.st === 'city';
+  var btn = function (cls, act, name) { return '<button class="' + cls + '" onclick="' + act + '">' + name + '</button>'; }, set = function (w) { return "trSet('" + r.id + "','" + w + "')"; };
+  var open = 'dscOpen(' + esc(JSON.stringify(r.url)) + ')', pick = "trPick('" + r.id + "')", src = r.src ? '<span class="tr-s">' + esc(r.src) + '</span>' : '';
+  return '<div class="di"><div class="di-h"><button class="di-n di-l" aria-label="Открыть заказ ' + esc(num) + '" onclick="' + open + '">' + esc(num) + '</button>' +
+    (r.city ? '<span class="tr-w">' + src + '<span aria-hidden="true">→</span>' + (live ? '<button class="di-c" aria-label="На ' + esc(r.city) + ', изменить город" onclick="' + pick + '">' + esc(r.city) + ' ▾</button>' : '<span class="di-c">' + esc(r.city) + '</span>') + '</span>' : '<span class="tr-w">' + src + '</span>') +
+    (live ? '' : '<span class="di-s ' + (r.st === 'done' ? 'g">перенесён' : 'r">отказ') + '</span>') + '</div>' +
+    '<div class="di-m">' + dstr(r.at) + (r.from || r.who ? ' · ' + esc(r.from || r.who) : '') + '</div>' +
+    (live ? '<div class="di-a">' + (r.st === 'city' ? btn('go', pick, 'Выбрать город') : btn('go', open, 'Открыть заказ')) + (r.st === 'open' ? btn('', set('d'), 'Перенёс') : '<span></span>') + btn('no', set('x'), 'Отказ') + '</div>' : '') + '</div>';
+}
+function renderTr(tab) {
+  var rows = (TRS.d && TRS.d.rows) || [], isOpen = function (r) { return r.st === 'open' || r.st === 'city'; }, n = rows.filter(isOpen).length;
+  var list = rows.filter(function (r) { return tab === 'open' ? isOpen(r) : !isOpen(r); });
+  var body = TRS.off ? '<div class="empty">Переносы ещё не включены.<br>Добавьте в Apps Script файл «Переносы» и выпустите новую версию развёртывания.</div>' : !TRS.d ? '<div class="empty">Загружаю…</div>' :
+    list.length ? '<div class="dl">' + list.map(trItem).join('') + '</div>' : '<div class="empty">' + (tab === 'open' ? 'Открытых переносов нет.<br>Перешлите боту сообщение из группы или нажмите «+» вверху.' : 'За 30 дней ничего нет.') + '</div>';
+  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + backBtn() + '<div class="ttl">Переносы</div></div><div class="hrow"><button class="iconbtn dark" aria-label="Обновить" onclick="trCall({action:\'dscTrList\'})">' + ICON.refresh + '</button><button class="iconbtn dark" aria-label="Добавить перенос" onclick="trAdd()">' + ICON.plus + '</button></div></div>' + dscMod('tr') +
+    '<div class="chips">' + [['open', 'Открытые' + (n ? ' · ' + n : '')], ['done', 'История']].map(function (x) { return '<button class="chip' + (tab === x[0] ? ' on' : '') + '" onclick="dscTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div></div>' + body);
+}
 function renderDsc(tab) {
   var rows = (DS.d && DS.d.rows) || [], isOpen = function (r) { return r.st === 'open' || r.st === 'city'; }, n = rows.filter(isOpen).length;
   var list = rows.filter(function (r) { return tab === 'open' ? isOpen(r) : !isOpen(r); });
   var body = !DS.d ? '<div class="empty">Загружаю…</div>' : tab === 'stat' ? dscStat() : list.length ? '<div class="dl">' + list.map(dscItem).join('') + '</div>' :
     '<div class="empty">' + (tab === 'open' ? 'Открытых заявок нет.<br>Перешлите боту сообщение из группы или нажмите «+» вверху.' : 'За 30 дней ничего нет.') + '</div>';
-  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + backBtn() + '<div class="ttl">Скидки</div></div><div class="hrow"><button class="iconbtn dark" aria-label="Обновить" onclick="dscCall({action:\'dscList\'})">' + ICON.refresh + '</button><button class="iconbtn dark" aria-label="Добавить скидку" onclick="dscAdd()">' + ICON.plus + '</button></div></div>' +
+  shell('<div class="hdr"><div class="hrow" style="justify-content:space-between"><div class="hrow">' + backBtn() + '<div class="ttl">Скидки</div></div><div class="hrow"><button class="iconbtn dark" aria-label="Обновить" onclick="dscCall({action:\'dscList\'})">' + ICON.refresh + '</button><button class="iconbtn dark" aria-label="Добавить скидку" onclick="dscAdd()">' + ICON.plus + '</button></div></div>' + dscMod('') +
     '<div class="chips">' + [['open', 'Открытые' + (n ? ' · ' + n : '')], ['done', 'История'], ['stat', 'Статистика']].map(function (x) { return '<button class="chip' + (tab === x[0] ? ' on' : '') + '" onclick="dscTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div></div>' +
     (tab === 'stat' ? '<div class="wrap">' + body + '</div>' : body));
 }
