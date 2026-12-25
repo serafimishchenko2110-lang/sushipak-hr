@@ -267,14 +267,12 @@ body:has(.pin) .spin{display:none}
 .pin .key:active{background:#4DFF95;color:#04120A}
 .pin .key.ghost{background:transparent;border-color:transparent;color:#8FB89D}
 @media (max-height:620px){.pin-box{padding:14px 16px}.pin .key{height:46px}.pin .dots{margin-top:8px}}
-.intro{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,7,5,.55);font-family:var(--mono);color:#8FB89D;font-size:15px;line-height:1.9;transition:opacity .25s}
-.intro.off{opacity:0}
-.intro>div{width:100%;max-width:340px;padding:22px 20px;border:1px solid #1D3A29;border-radius:10px;background:rgba(4,9,6,.92);white-space:nowrap;text-align:center}
-.intro b{color:#4DFF95;font-weight:700}
-.intro .ok{display:block;font-size:23px;line-height:1.4;letter-spacing:.04em;white-space:nowrap}
-.intro>div.yes{border-color:#4DFF95;box-shadow:0 0 28px rgba(77,255,149,.28);transition:border-color .3s,box-shadow .3s}
-.intro .sir{display:block;margin-top:4px}
-@media (max-width:350px){.intro{font-size:13px}.intro .ok{font-size:19px}}
+.intro{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 42%,rgba(4,9,6,.97) 0,rgba(4,9,6,.9) 45%,rgba(4,7,5,.6) 100%);font-family:var(--mono);text-align:center;white-space:nowrap;transition:opacity .4s,transform .4s}
+.intro.off{opacity:0;transform:scale(1.12);pointer-events:none}
+.intro canvas{width:min(84vw,46vh,380px);aspect-ratio:1}
+.intro .ok{display:block;margin-top:18px;min-height:1.3em;font-size:clamp(25px,8.4vw,44px);line-height:1.3;font-weight:700;letter-spacing:.03em;color:#4DFF95;text-shadow:0 0 22px rgba(77,255,149,.45)}
+.intro .sir{display:block;margin-top:6px;font-size:clamp(16px,4.8vw,22px);line-height:1.5;color:#D6FFE4;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.intro.yes .sir{opacity:1;transform:none}
 html[data-boss][data-theme="dark"],html[data-boss][data-theme="dark"] .o{--bg:#060A08;--sf:#0C130F;--sf2:#121C16;--bd:#1E3026;--tx:#E3F2E8;--mt:#86A191;--brand:#4DFF95;--ac:#4DFF95;--act:#04120A}
 html[data-boss][data-theme="dark"] :is(.btn.primary,.fab,.badge,.opt.time.on,.tile .ic:not(.dark)){color:#04120A}
 html[data-boss] :is(.ttl,.o-h1){font-family:var(--mono);letter-spacing:-.03em}
@@ -500,7 +498,7 @@ function rain(on) {
 function myName() { var w = String((S.me && S.me.name) || '').trim().split(/\s+/); return /^sushipak$/i.test(w[0]) ? w[w.length - 1] : w[0]; }
 /* Голос входа: записи в папке voice (файл руководителя, Fish Audio).
    Телефон разрешает звук только после нажатия, поэтому включаем его на кнопках PIN. */
-var SND = { c: null, v: null, b: {}, now: null, hum: null };
+var SND = { c: null, v: null, b: {}, now: null, hum: null, an: null };
 function sndGet() { try { return localStorage.getItem('snd') || SND.v; } catch (e) { return SND.v; } }
 function sndSet(v) { SND.v = v; try { localStorage.setItem('snd', v); } catch (e) {} }
 function sndWake() {
@@ -525,7 +523,7 @@ function say(k) {
   var x = SND.b[k];
   if (!sndLive() || !x || x === 'wait') return 0;
   hush();
-  var n = SND.c.createBufferSource(); n.buffer = x; n.connect(SND.c.destination); n.start(); SND.now = n;
+  var n = SND.c.createBufferSource(); n.buffer = x; SND.an = SND.c.createAnalyser(); SND.an.fftSize = 256; SND.an.smoothingTimeConstant = .72; n.connect(SND.an); SND.an.connect(SND.c.destination); n.start(); SND.now = n;
   return x.duration * 1000;
 }
 function hush() { if (SND.now) { try { SND.now.stop(); } catch (e) {} SND.now = null; } }
@@ -543,24 +541,69 @@ function hum(on) {
 function sndToggle() { sndSet(sndGet() === 'on' ? 'off' : 'on'); sndWake(); sndLoad(); render(); if (sndGet() === 'on') setTimeout(function () { say('ok'); }, 400); else hush(); }
 /* Приветствие руководителя после PIN; нажатие пропускает */
 function intro() {
-  var el = document.createElement('div'), box = document.createElement('div'), end = 0, tm = 0;
-  var word = 'ВХОД РАЗРЕШЁН', sir = 'с возвращением, сэр', k = 0, from = 0, len = 0, wait = 0;
-  el.className = 'intro'; el.setAttribute('role', 'status'); el.appendChild(box); document.body.appendChild(el);
-  function close() { if (end) return; end = 1; clearTimeout(tm); hush(); hum(false); rain(false); render(); el.className = 'intro off'; setTimeout(function () { el.remove(); }, 260); }
+  var el = document.createElement('div'), end = 0, tm = 0, stop = null;
+  var word = 'ВХОД РАЗРЕШЁН', k = 0, from = 0, len = 0, wait = 0, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.className = 'intro'; el.setAttribute('role', 'status');
+  el.innerHTML = '<canvas aria-hidden="true"></canvas><b class="ok"></b><span class="sir">С возвращением, сэр</span>';
+  document.body.appendChild(el);
+  var big = el.querySelector('.ok');
+  function close() { if (end) return; end = 1; clearTimeout(tm); hush(); hum(false); rain(false); render(); el.className += ' off'; setTimeout(function () { stop(); el.remove(); }, 420); }
   el.onclick = close;
-  function draw(big, low) { box.innerHTML = '<b class="ok">' + big + '</b><span class="sir">' + (low || '&nbsp;') + '</span>'; }
+  stop = core(el.querySelector('canvas'), still);
   // надпись собирается из цифр, вторая строка появляется вместе с голосом
   function decode() {
     if (!k && SND.b.ok === 'wait' && wait++ < 20) { tm = setTimeout(decode, 100); return; } // ждём загрузку голоса, не дольше 2 с
-    if (!k) { hum(true); from = Date.now(); len = say('ok'); }
+    if (!k) { from = Date.now(); len = say('ok'); }
     var done = Math.floor(k++ / 2);
-    draw(word.split('').map(function (c, i) { return i < done || c === ' ' ? c : Math.floor(Math.random() * 10); }).join(''));
+    big.textContent = word.split('').map(function (c, i) { return i < done || c === ' ' ? c : Math.floor(Math.random() * 10); }).join('');
     if (done < word.length) { tm = setTimeout(decode, 50); return; }
-    box.className = 'yes';
-    tm = setTimeout(function () { draw(word, sir); tm = setTimeout(close, Math.max(2200, from + len - Date.now() + 700)); }, Math.max(0, from + 2050 - Date.now()));
+    tm = setTimeout(function () { el.className += ' yes'; tm = setTimeout(close, Math.max(2200, from + len - Date.now() + 700)); }, Math.max(0, from + 2050 - Date.now()));
   }
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(word, sir); tm = setTimeout(close, Math.max(2500, say('ok') + 700)); }
-  else { draw('&nbsp;'); tm = setTimeout(decode, 400); }
+  if (still) { big.textContent = word; el.className += ' yes'; tm = setTimeout(close, Math.max(2500, say('ok') + 700)); }
+  else { hum(true); tm = setTimeout(decode, 900); }
+}
+/* Ядро: кольца собираются при входе, лучи и свечение идут за громкостью голоса */
+function core(c, still) {
+  var g = c.getContext('2d'), id = 0, t0 = 0, lv = 0, N = 72, bars = [], bins = null, T = Math.PI * 2, i;
+  for (i = 0; i < N; i++) bars.push(0);
+  function arc(r, a, b, w, col) { g.beginPath(); g.arc(0, 0, r, a, b); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+  function frame(now) {
+    if (!t0) t0 = now;
+    var t = still ? 9 : (now - t0) / 1000, px = Math.round(c.clientWidth * Math.min(window.devicePixelRatio || 1, 2)), e = 1 - Math.pow(1 - Math.min(t / 1.1, 1), 3), sum = 0, j, v, a;
+    if (c.width !== px) { c.width = px; c.height = px; }
+    g.setTransform(px / 400, 0, 0, px / 400, px / 2, px / 2); g.clearRect(-200, -200, 400, 400);
+    if (SND.now && SND.an) { bins = bins || new Uint8Array(128); SND.an.getByteFrequencyData(bins); }
+    for (j = 0; j < N; j++) {
+      // спектр зеркально: левая и правая половины одинаковы
+      v = SND.now && bins ? Math.pow(bins[1 + Math.round(Math.abs(j - N / 2) / (N / 2) * 34)] / 255, 1.6) : 0;
+      sum += v; bars[j] += (Math.max(v, .05 + .04 * Math.sin(t * 2.2 + j * .7)) - bars[j]) * .35;
+    }
+    lv += (Math.min(sum / N * 2.4, 1) - lv) * .25;
+    // свечение и сердцевина
+    var R = 34 * e + lv * 12, gr = g.createRadialGradient(0, 0, 0, 0, 0, 78 + lv * 26);
+    gr.addColorStop(0, 'rgba(214,255,228,' + (.55 + lv * .45) * e + ')'); gr.addColorStop(.28, 'rgba(77,255,149,' + (.4 + lv * .4) * e + ')'); gr.addColorStop(1, 'rgba(77,255,149,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 78 + lv * 26, 0, T); g.fill();
+    arc(R, 0, T, 2, 'rgba(214,255,228,.9)');
+    arc(62, -Math.PI / 2, -Math.PI / 2 + T * e, 1, 'rgba(77,255,149,.45)');
+    for (j = 0; j < 3; j++) arc(74, t * .9 + j * T / 3, t * .9 + j * T / 3 + T / 5 * e, 5, 'rgba(77,255,149,.75)');
+    // лучи голоса
+    g.lineCap = 'round';
+    for (j = 0; j < N; j++) {
+      if (j / N > e) break;
+      a = -Math.PI / 2 + j / N * T; v = 4 + bars[j] * 46;
+      g.beginPath(); g.moveTo(Math.cos(a) * 96, Math.sin(a) * 96); g.lineTo(Math.cos(a) * (96 + v), Math.sin(a) * (96 + v));
+      g.lineWidth = 3; g.strokeStyle = 'rgba(77,255,149,' + (.45 + Math.min(bars[j], .55)) + ')'; g.stroke();
+    }
+    g.lineCap = 'butt';
+    // внешние кольца и деления
+    for (j = 0; j < 2; j++) arc(162, -t * .5 + j * Math.PI, -t * .5 + j * Math.PI + 2.2 * e, 2, 'rgba(77,255,149,.6)');
+    g.save(); g.rotate(t * .12); g.lineWidth = 1.5;
+    for (j = 0; j < 120 * e; j++) { a = j / 120 * T; v = j % 10 ? 6 : 13; g.beginPath(); g.moveTo(Math.cos(a) * 176, Math.sin(a) * 176); g.lineTo(Math.cos(a) * (176 + v), Math.sin(a) * (176 + v)); g.strokeStyle = 'rgba(77,255,149,' + (j % 10 ? .3 : .75) + ')'; g.stroke(); }
+    g.restore();
+    if (!still) id = requestAnimationFrame(frame);
+  }
+  id = requestAnimationFrame(frame);
+  return function () { cancelAnimationFrame(id); };
 }
 function pinKey(k) {
   sndWake(); if (sndGet() === 'on') sndLoad();
