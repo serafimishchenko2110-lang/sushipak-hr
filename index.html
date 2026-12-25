@@ -516,7 +516,7 @@ function sndLoad() {
   ['1', '2', '3', 'ok', 'no'].forEach(function (k) {
     if (SND.b[k]) return;
     SND.b[k] = 'wait';
-    fetch('voice/' + k + '.mp3?v=2').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    fetch('voice/' + k + '.mp3?v=3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
       .then(function (d) { SND.c.decodeAudioData(d, function (x) { SND.b[k] = x; }, function () { SND.b[k] = null; }); }).catch(function () { SND.b[k] = null; });
   });
 }
